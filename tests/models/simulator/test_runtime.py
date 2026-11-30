@@ -13,8 +13,10 @@ from codemagic.models.simulator import Runtime
         ("com.apple.CoreSimulator.SimRuntime.watchOS-7-0-1-1", "7.0.1.1"),
         ("com.apple.CoreSimulator.SimRuntime.iOS-13-2", "13.2"),
         ("com.apple.CoreSimulator.SimRuntime.xrOS-1-0", "1.0"),
+        ("com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4", "27.2"),
         ("com.apple.CoreSimulator.SimRuntime.iOS 10.2.3", "10.2.3"),
         ("iOS 14.2.1", "14.2.1"),
+        ("iOS 14.", "14"),
         ("iPhone Xr Max iOS 14.2.1", "14.2.1"),
         ("iOS 14.2.1 iPhone Xr Max ", "14.2.1"),
     ],
@@ -33,6 +35,7 @@ def test_get_runtime_version(raw_runtime_name, expected_runtime_version):
         ("com.apple.CoreSimulator.SimRuntime.watchOS-7-0-1-1", "watchOS"),
         ("com.apple.CoreSimulator.SimRuntime.iOS-13-2", "iOS"),
         ("com.apple.CoreSimulator.SimRuntime.xrOS-1-0", "visionOS"),
+        ("com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4", "iOS"),
         ("iOS 13.2", "iOS"),
         ("com.example.Something.watchOS 1.2.3", "watchOS"),
     ],
@@ -59,6 +62,7 @@ def test_get_invalid_runtime_name():
         ("com.apple.CoreSimulator.SimRuntime.watchOS-7-0-1-1", "watchOS 7.0.1.1"),
         ("com.apple.CoreSimulator.SimRuntime.iOS-13-2", "iOS 13.2"),
         ("com.apple.CoreSimulator.SimRuntime.xrOS-1-0", "visionOS 1.0"),
+        ("com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4", "iOS 27.2"),
         ("com.apple.CoreSimulator.SimRuntime.iOS 10.2.3", "iOS 10.2.3"),
         ("iOS 14.2.1", "iOS 14.2.1"),
     ],
@@ -152,3 +156,13 @@ def test_total_ordering():
         key=Runtime,
     )
     assert ordered == expected_ordering
+
+
+def test_sort_runtimes_with_device_specific_runtime():
+    runtimes = [
+        Runtime("com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4"),
+        Runtime("com.apple.CoreSimulator.SimRuntime.iOS-27-2"),
+        Runtime("com.apple.CoreSimulator.SimRuntime.iOS-27-0"),
+    ]
+    ordered = sorted(runtimes)
+    assert [str(runtime) for runtime in ordered] == ["iOS 27.0", "iOS 27.2", "iOS 27.2"]

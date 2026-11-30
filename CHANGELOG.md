@@ -1,3 +1,9 @@
+Version 0.73.2
+-------------
+
+**Bugfixes**
+- Fix `Invalid version` error in `xcode-project run-tests`, `xcode-project test-destinations` and `xcode-project default-test-destination` when a device-specific simulator runtime, such as `iOS-27-2-iPhone19-4`, is installed.
+
 Version 0.73.1
 -------------
 
