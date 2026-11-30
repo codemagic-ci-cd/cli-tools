@@ -20,9 +20,9 @@ class Runtime:
             return str(self.value)
 
     # visionOS is identified as xrOS in json output, so we need to search for it and adjust the name later
-    _PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)(?P<version>(\d+[.-]?)+)")
+    _PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)(?P<version>\d+(?:[.-]\d+)*)")
 
-    _VALIDATION_PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)?(?P<version>(\d+[.-]?)+)?")
+    _VALIDATION_PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)?(?P<version>\d+(?:[.-]\d+)*)?")
 
     def __init__(self, raw_runtime_name: str):
         self.raw_name = raw_runtime_name

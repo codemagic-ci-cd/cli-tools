@@ -1,3 +1,9 @@
+Version 0.73.2
+-------------
+
+**Bugfixes**
+- Fix parsing the version of simulator runtimes whose identifier ends with a device suffix, such as `com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4` that comes with Xcode 27.2. The trailing separator was included in the version, so actions `xcode-project run-tests` and `xcode-project test-destinations` failed with `Invalid version: '27.2.'` whenever such a runtime was installed, regardless of the selected device.
+
 Version 0.73.1
 -------------
 
