@@ -33,7 +33,7 @@ class GitChangelogArgument(cli.Argument):
         flags=("--commit-limit",),
         key="commit_limit",
         type=int,
-        description="Maxmimum number of commits to retrieve from git before filtering",
+        description="Maximum number of commits to retrieve from git before filtering",
         argparse_kwargs={"required": False, "default": 50},
     )
 

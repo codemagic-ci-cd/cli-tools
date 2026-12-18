@@ -1,107 +1,134 @@
-# Codemagic CLI Tools
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemagic-ci-cd/cli-tools/master/assets/codemagic-logo-white.svg">
+    <img alt="Codemagic" src="https://raw.githubusercontent.com/codemagic-ci-cd/cli-tools/master/assets/codemagic-logo-blue.svg" width="260">
+  </picture>
+</p>
 
-Codemagic CLI Tools are a set of command-line utilities for managing Android and iOS app builds,
-code signing, and deployment. The tools are used to power mobile app builds at [codemagic.io](https://codemagic.io) but can be also used in other virtual environments or locally.
+<h1 align="center">Codemagic CLI Tools</h1>
 
-# Installing
+<p align="center">
+  Command-line utilities and a Python API for mobile CI/CD:<br>
+  app builds, code signing and store deployment for iOS and Android.
+</p>
 
-Codemagic CLI Tools are available on [PyPI](https://pypi.org/project/codemagic-cli-tools/)
-and can be installed and updated using [pip](https://pip.pypa.io/en/stable/getting-started/).
+<p align="center">
+  <a href="https://pypi.org/project/codemagic-cli-tools/"><img alt="PyPI" src="https://img.shields.io/pypi/v/codemagic-cli-tools?color=0031ea"></a>
+  <a href="https://pypi.org/project/codemagic-cli-tools/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/codemagic-cli-tools"></a>
+  <a href="https://github.com/codemagic-ci-cd/cli-tools/actions/workflows/run-checks.yml"><img alt="Checks" src="https://github.com/codemagic-ci-cd/cli-tools/actions/workflows/run-checks.yml/badge.svg"></a>
+  <a href="https://github.com/codemagic-ci-cd/cli-tools/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/pypi/l/codemagic-cli-tools"></a>
+</p>
 
-```
-python -m pip install codemagic-cli-tools
-```
+---
 
-The package requires Python version 3.8+.
+The tools power mobile app builds at [codemagic.io](https://codemagic.io), and work just as well on your
+laptop or in any other CI environment.
 
-# Command line usage
+- **Scriptable**: every tool is a plain executable with predictable output, `--json` output for listing and lookup actions, and secrets
+  accepted from environment variables or files (`@env:NAME`, `@file:path`).
+- **Importable**: the same actions are available from Python through the [`codemagic.tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/src/codemagic/tools/__init__.py) package.
+- **Cross-platform**: most tools run on Linux, macOS and Windows. Only `keychain`, `xcode-project` and `app-store-connect publish`
+  need macOS.
 
-Installing the package adds the following executables to your path:
+## Installation
 
-- [`android-app-bundle`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/android-app-bundle/README.md)
-- [`android-keystore`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/android-keystore/README.md)
-- [`app-store-connect`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/app-store-connect/README.md)
-- [`codemagic-cli-tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/codemagic-cli-tools/README.md)
-- [`git-changelog`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/git-changelog/README.md)
-- [`google-play`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/google-play/README.md)
-- [`keychain`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/keychain/README.md)
-- [`universal-apk`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/universal-apk/README.md)
-- [`xcode-project`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/xcode-project/README.md)
+The recommended way to install is with [uv](https://docs.astral.sh/uv/getting-started/installation/), which installs the tools
+into an isolated environment and puts the executables on your `PATH`:
 
-Online documentation for all installed executables can be found under
-[`docs`](https://github.com/codemagic-ci-cd/cli-tools/tree/master/docs#cli-tools).
-
-Alternatively, you could see the documentation by using `--help` option from command line:
-
-```bash
-<command> --help
-```
-to see general description and subcommands for the tool, or
-
-```bash
-<command> <subcommand> --help
-```
-to get detailed information of the subcommand.
-
-**For example:**
-
-```
-$ keychain create --help
-usage: keychain create [-h] [--log-stream {stderr,stdout}] [--no-color] [--version] [-s] [-v] [-pw PASSWORD] [-p PATH]
-
-Create a macOS keychain, add it to the search list
-
-optional arguments:
-  -h, --help            show this help message and exit
-
-Optional arguments for command create:
-  -pw PASSWORD, --password PASSWORD
-                        Keychain password. Alternatively to entering PASSWORD in plaintext, it may also be specified using the "@env:" prefix followed by an environment variable name, or the "@file:" prefix followed by a path to the file containing the value. Example: "@env:<variable>" uses the value in the environment variable named "<variable>", and "@file:<file_path>" uses the value from the file at "<file_path>". [Default: '']
-
-Options:
-  --log-stream {stderr,stdout}
-                        Log output stream. [Default: stderr]
-  --no-color            Do not use ANSI colors to format terminal output
-  --version             Show tool version and exit
-  -s, --silent          Disable log output for commands
-  -v, --verbose         Enable verbose logging for commands
-
-Optional arguments for keychain:
-  -p PATH, --path PATH  Keychain path. If not provided, the system default keychain will be used instead
+```shell
+uv tool install codemagic-cli-tools
 ```
 
-# Usage from Python
+Update or remove them later with `uv tool upgrade codemagic-cli-tools` and `uv tool uninstall codemagic-cli-tools`.
 
-In addition to the command line interface, the package also provides a mirroring Python API.
-All utilities that are available as CLI tools are accessible from Python in package
-[`codemagic.tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/v0.28.0/src/codemagic/tools/__init__.py).
-The CLI actions are instance methods that are decorated by the [`action`](https://github.com/codemagic-ci-cd/cli-tools/blob/v0.28.0/src/codemagic/cli/cli_app.py#L385)
-decorator. For example, you can use the [`Keychain`](https://github.com/codemagic-ci-cd/cli-tools/blob/v0.28.0/src/codemagic/tools/keychain.py#L111)
-tool from Python source as follows:
+Without uv, use [pipx](https://pipx.pypa.io/) or pip:
+
+```shell
+pipx install codemagic-cli-tools  # or: python -m pip install codemagic-cli-tools
+```
+
+Try a tool without installing anything:
+
+```shell
+uvx --from codemagic-cli-tools git-changelog --help
+```
+
+To use the Python API in your own project, add the package as a dependency:
+
+```shell
+uv add codemagic-cli-tools      # or: pip install codemagic-cli-tools
+```
+
+Python 3.8 or newer is required. Some tools also need external software, such as a Java runtime for
+Android tools or Xcode command line tools for `xcode-project`. The requirements are listed in each tool's documentation.
+
+## Quick start
+
+Get the latest TestFlight build number of your app and increment it for the next build:
+
+```shell
+export APP_STORE_CONNECT_ISSUER_ID=...
+export APP_STORE_CONNECT_KEY_IDENTIFIER=...
+export APP_STORE_CONNECT_PRIVATE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)"
+
+APP_ID=1234567890  # Apple ID of your app in App Store Connect
+LATEST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_ID")
+echo "Next build number: $((LATEST_BUILD_NUMBER + 1))"
+```
+
+Generate a changelog from git history:
+
+```shell
+git-changelog --previous-commit "$LAST_RELEASE_SHA" generate
+```
+
+## Tools
+
+| Tool | What it does |
+| :--- | :--- |
+| [`app-store-connect`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/app-store-connect/README.md) | Publish to the App Store and TestFlight, and manage builds, signing files, beta groups and review submissions |
+| [`google-play`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/google-play/README.md) | Publish App Bundles and APKs, promote releases between tracks, and get the latest build numbers |
+| [`firebase-app-distribution`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/firebase-app-distribution/README.md) | List releases and get the latest build version from Firebase App Distribution |
+| [`xcode-project`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/xcode-project/README.md) | Apply code signing settings, build IPAs and run tests in Xcode projects |
+| [`keychain`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/keychain/README.md) | Manage macOS keychains and certificates |
+| [`android-app-bundle`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/android-app-bundle/README.md) | Build, inspect and sign Android App Bundles with Bundletool |
+| [`android-keystore`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/android-keystore/README.md) | Create and verify Android code signing keystores |
+| [`git-changelog`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/git-changelog/README.md) | Generate a changelog from git history |
+| [`codemagic-cli-tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/codemagic-cli-tools/README.md) | Show information about the installed tools |
+| [`universal-apk`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/universal-apk/README.md) | Deprecated, use `android-app-bundle` instead |
+
+Full reference for every action and argument lives in the [documentation](https://github.com/codemagic-ci-cd/cli-tools/tree/master/docs#cli-tools).
+You can also get it from the terminal with `<tool> --help` and `<tool> <action> --help`:
+
+```shell
+keychain create --help
+```
+
+## Usage from Python
+
+All CLI tools are classes in [`codemagic.tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/src/codemagic/tools/__init__.py),
+and the CLI actions are their methods. They return values instead of only printing them:
 
 ```python
-In [1]: from pathlib import Path
+import os
 
-In [2]: from codemagic.tools import Keychain
+from codemagic.apple.app_store_connect import IssuerId
+from codemagic.apple.app_store_connect import KeyIdentifier
+from codemagic.apple.resources import ResourceId
+from codemagic.tools import AppStoreConnect
 
-In [3]: Keychain().get_default()
-Out[3]: PosixPath('/Users/priit/Library/Keychains/login.keychain-db')
-
-In [4]: keychain = Keychain(Path("/tmp/new.keychain"))
-
-In [5]: keychain.create()
-Out[5]: PosixPath('/tmp/new.keychain')
-
-In [6]: keychain.make_default()
-
-In [7]: Keychain().get_default()
-Out[7]: PosixPath('/private/tmp/new.keychain')
+app_store_connect = AppStoreConnect(
+    key_identifier=KeyIdentifier(os.environ["APP_STORE_CONNECT_KEY_IDENTIFIER"]),
+    issuer_id=IssuerId(os.environ["APP_STORE_CONNECT_ISSUER_ID"]),
+    private_key=os.environ["APP_STORE_CONNECT_PRIVATE_KEY"],
+)
+build_number = app_store_connect.get_latest_testflight_build_number(ResourceId("1234567890"))
 ```
 
-# Development
+## Development
 
 This project uses [uv](https://docs.astral.sh/uv/) to manage dependencies. Before starting development, please ensure that your
-machine has `uv` available. Installation instructions can be found from their
+machine has `uv` available. Installation instructions can be found in their
 [docs](https://docs.astral.sh/uv/getting-started/installation/).
 
 Assuming you've already cloned the [repository](https://github.com/codemagic-ci-cd/cli-tools/)
@@ -154,16 +181,16 @@ Tests can be started by running the following command from the repository root:
 uv run pytest
 ```
 
-Note that tests that target [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi) or
-[Google Play Developer API](https://developers.google.com/android-publisher) live endpoints
-are skipped by default for obvious reasons. They can be enabled (either for TDD or other reasons)
-by setting the environment variable `RUN_LIVE_API_TESTS` to any non-empty value.
+Tests that call the live [App Store Connect API](https://developer.apple.com/documentation/appstoreconnectapi),
+[Google Play Developer API](https://developers.google.com/android-publisher) or
+[Firebase App Distribution API](https://firebase.google.com/docs/reference/app-distribution/rest) endpoints
+are skipped by default. To run them, set the environment variable `RUN_LIVE_API_TESTS` to any non-empty value.
 
-Note that for the tests to run successfully, you'd have to define the following environment variables:
+The live tests also need the following environment variables:
 - For App Store Connect:
     ```shell
     export TEST_APPLE_KEY_IDENTIFIER=...  # Key ID
-    export TEST_APPLE_ISSUER_ID=...  # Issued ID
+    export TEST_APPLE_ISSUER_ID=...  # Issuer ID
     ```
     And either of the two:
     ```bash
@@ -203,3 +230,9 @@ the hooks, just run
 ```shell
 pre-commit install
 ```
+
+---
+
+<p align="center">
+  Made with ❤️ by <a href="https://codemagic.io">Codemagic</a>. Licensed under GPL-3.0-or-later.
+</p>

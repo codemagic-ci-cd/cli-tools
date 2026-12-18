@@ -33,7 +33,8 @@ class GooglePlay(
     actions.GetLatestBuildNumberAction,
 ):
     """
-    Utility to get the latest build numbers from Google Play using Google Play Developer API.
+    Utility to publish Android apps to Google Play, manage release tracks and get the latest build numbers
+    using Google Play Developer API.
 
     Requires a Java runtime for the actions that read an Android App Bundle.
     """

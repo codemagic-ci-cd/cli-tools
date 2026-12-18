@@ -1,3 +1,11 @@
+Version 0.73.3
+-------------
+
+**Docs**
+- Rewrite the project README: add the Codemagic logo and badges, recommend installing with `uv`, and add a quick start, a table of all tools and a Python API example that calls App Store Connect API.
+- Update the `google-play` description in `--help` output and in the generated documentation to mention publishing apps and managing release tracks.
+- Fix a typo in the description of option `--commit-limit` of `git-changelog`.
+
 Version 0.73.2
 -------------
 

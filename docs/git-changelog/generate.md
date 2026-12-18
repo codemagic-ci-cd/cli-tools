@@ -24,7 +24,7 @@ Regex pattern to skip unneeded commit message lines. Default:&nbsp;`^[Mm]erged? 
 ##### `--commit-limit=COMMIT_LIMIT`
 
 
-Maxmimum number of commits to retrieve from git before filtering. Default:&nbsp;`50`
+Maximum number of commits to retrieve from git before filtering. Default:&nbsp;`50`
 ### Common options
 
 ##### `-h, --help`
