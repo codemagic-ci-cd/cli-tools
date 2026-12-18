@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemagic-ci-cd/cli-tools/master/assets/codemagic-logo-white.svg">
-    <img alt="Codemagic" src="https://raw.githubusercontent.com/codemagic-ci-cd/cli-tools/master/assets/codemagic-logo-blue.svg" width="260">
-  </picture>
+  <img alt="Codemagic" src="https://raw.githubusercontent.com/codemagic-ci-cd/cli-tools/master/assets/codemagic-logo-blue.svg" width="260">
 </p>
 
 <h1 align="center">Codemagic CLI Tools</h1>
