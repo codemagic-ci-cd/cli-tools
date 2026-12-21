@@ -93,6 +93,7 @@ git-changelog --previous-commit "$LAST_RELEASE_SHA" generate
 | [`git-changelog`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/git-changelog/README.md) | Generate a changelog from git history |
 | [`codemagic-cli-tools`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/codemagic-cli-tools/README.md) | Show information about the installed tools |
 | [`universal-apk`](https://github.com/codemagic-ci-cd/cli-tools/blob/master/docs/universal-apk/README.md) | Deprecated, use `android-app-bundle` instead |
+| [ReMynd](https://remyndai.com) | Desktop app that gives your computer local photographic memory for you and your AI agents; works with Claude Code, Codex, or any MCP agent on the free plan. |
 
 Full reference for every action and argument lives in the [documentation](https://github.com/codemagic-ci-cd/cli-tools/tree/master/docs#cli-tools).
 You can also get it from the terminal with `<tool> --help` and `<tool> <action> --help`:
