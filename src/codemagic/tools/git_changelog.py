@@ -90,12 +90,26 @@ class GitChangelog(cli.CliApp):
             raise GitChangelogError("Aborting due to empty output from git log. Nothing to generate")
         return raw_log
 
+    def _resolve_previous_commit(self) -> Optional[str]:
+        if not self.previous_commit:
+            return None
+        process = self.execute(
+            ["git", "rev-parse", "--verify", "--quiet", f"{self.previous_commit}^{{commit}}"],
+            show_output=False,
+        )
+        if process.returncode == 0:
+            resolved = process.stdout.strip()
+            if resolved:
+                return resolved
+        return self.previous_commit
+
     def _get_changelog_list(self, changelog) -> Iterator[ChangelogEntry]:
         changelog_entries = changelog.strip(f"\n{self.ENTRY_SEPARATOR}").split(f"{self.ENTRY_SEPARATOR}\n")
+        previous_commit = self._resolve_previous_commit()
         previous_description = None
         for changelog_entry in changelog_entries:
             entry = ChangelogEntry(*changelog_entry.strip().split(self.PARAM_SEPARATOR))
-            if self.previous_commit and entry.hash == self.previous_commit:
+            if previous_commit and entry.hash == previous_commit:
                 break
             description = entry.description.strip()
             if description and description != previous_description:

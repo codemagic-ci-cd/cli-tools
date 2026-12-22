@@ -550,7 +550,7 @@ wheels = [
 
 [[package]]
 name = "codemagic-cli-tools"
-version = "0.73.3"
+version = "0.73.4"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
