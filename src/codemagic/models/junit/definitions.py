@@ -6,6 +6,7 @@ https://llg.cubic.org/docs/junit/
 from __future__ import annotations
 
 import pathlib
+import re
 from dataclasses import dataclass
 from dataclasses import field
 from itertools import chain
@@ -15,6 +16,9 @@ from xml.dom import minidom
 from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 from xml.etree.ElementTree import SubElement
+
+# Characters outside of the XML 1.0 character range, https://www.w3.org/TR/xml/#charsets
+_INVALID_XML_CHARACTERS = re.compile(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 @dataclass
@@ -80,7 +84,14 @@ class TestSuites:
         return root
 
     def save_xml(self, xml_path: pathlib.Path):
-        xml_str = ElementTree.tostring(self.as_xml())
+        root = self.as_xml()
+        # Test output can contain control characters, such as ANSI escape codes, that XML does not allow
+        for element in root.iter():
+            for name, value in element.items():
+                element.set(name, _INVALID_XML_CHARACTERS.sub("", value))
+            if element.text:
+                element.text = _INVALID_XML_CHARACTERS.sub("", element.text)
+        xml_str = ElementTree.tostring(root)
         pretty_xml = minidom.parseString(xml_str).toprettyxml()
         xml_path.write_text(pretty_xml)
 

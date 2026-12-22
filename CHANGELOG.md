@@ -1,3 +1,9 @@
+Version 0.73.4
+-------------
+
+**Bugfixes**
+- Fix `xcode-project run-tests` failing to save the JUnit test report when test names, messages or output contain characters that are not allowed in XML, such as ANSI escape codes. Those characters are now removed from the report.
+
 Version 0.73.3
 -------------
 

@@ -353,6 +353,27 @@ def test_xml(temp_dir, _testsuites, expected_xml_path):
     _assert_elements_are_equal(generated_xml.getroot(), expected_xml.getroot())
 
 
+def test_save_xml_strips_invalid_xml_characters(temp_dir):
+    message = "\x1b[31mred\x00 caf\u00e9 \U0001f600\ufffe"
+    test_case = TestCase(
+        classname="Suite",
+        name="testExample()",
+        error=Error(message=message, type="Failure", error_description=message),
+        system_out=message,
+    )
+    test_suites = TestSuites(name="suite", test_suites=[TestSuite(name="Suite", tests=1, testcases=[test_case])])
+    xml_path = temp_dir / "testsuite.xml"
+
+    test_suites.save_xml(xml_path)
+
+    element = ElementTree.parse(xml_path).getroot().find("./testsuite/testcase")
+    assert element is not None
+    expected = "[31mred caf\u00e9 \U0001f600"
+    assert element.find("error").get("message") == expected
+    assert element.find("error").text == expected
+    assert element.find("system-out").text == expected
+
+
 def test_testcase_emits_system_out():
     testcase = TestCase(
         classname="ExpectedFailureProbeTests",
