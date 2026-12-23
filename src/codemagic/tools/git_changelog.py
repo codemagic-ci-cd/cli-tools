@@ -98,10 +98,10 @@ class GitChangelog(cli.CliApp):
             show_output=False,
         )
         if process.returncode == 0:
-            resolved = process.stdout.strip()
-            if resolved:
-                return resolved
-        return self.previous_commit
+            return process.stdout.strip()
+        warning = f'Unable to resolve previous commit "{self.previous_commit}"'
+        self.logger.warning(cli.Colors.YELLOW(warning))
+        return None
 
     def _get_changelog_list(self, changelog) -> Iterator[ChangelogEntry]:
         changelog_entries = changelog.strip(f"\n{self.ENTRY_SEPARATOR}").split(f"{self.ENTRY_SEPARATOR}\n")
