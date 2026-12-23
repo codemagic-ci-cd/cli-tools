@@ -3,6 +3,8 @@ Version 0.73.4
 
 **Bugfixes**
 - Fix `xcode-project run-tests` and `xcode-project junit-test-results` failing to save the JUnit test report when test names, messages or output contain characters that are not allowed in XML. Those characters and ANSI escape sequences are now removed from the report.
+- Fix `git-changelog generate --previous-commit` ignoring short commit hashes and tags, which resulted in too many changelog entries.
+- Show a warning in `git-changelog generate` when the `--previous-commit` value cannot be resolved or is not found in the git log.
 
 Version 0.73.3
 -------------
