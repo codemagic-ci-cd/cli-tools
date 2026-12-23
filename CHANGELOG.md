@@ -1,3 +1,10 @@
+Version 0.73.4
+-------------
+
+**Bugfixes**
+- Fix `git-changelog generate --previous-commit` ignoring short commit hashes and tags, which resulted in too many changelog entries.
+- Show a warning in `git-changelog generate` when the `--previous-commit` value cannot be resolved or is not found in the git log.
+
 Version 0.73.3
 -------------
 
