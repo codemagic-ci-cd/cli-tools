@@ -17,8 +17,8 @@ from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 from xml.etree.ElementTree import SubElement
 
-# Characters outside of the XML 1.0 character range, https://www.w3.org/TR/xml/#charsets
-_INVALID_XML_CHARACTERS = re.compile(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+# ANSI escape sequences and characters outside of the XML 1.0 range, https://www.w3.org/TR/xml/#charsets
+_UNWANTED_XML_TEXT = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 @dataclass
@@ -83,9 +83,9 @@ class TestSuites:
         root.extend([test_suite.as_xml() for test_suite in self.test_suites])
         for element in root.iter():
             for name, value in element.items():
-                element.set(name, _INVALID_XML_CHARACTERS.sub("", value))
+                element.set(name, _UNWANTED_XML_TEXT.sub("", value))
             if element.text:
-                element.text = _INVALID_XML_CHARACTERS.sub("", element.text)
+                element.text = _UNWANTED_XML_TEXT.sub("", element.text)
         return root
 
     def save_xml(self, xml_path: pathlib.Path):

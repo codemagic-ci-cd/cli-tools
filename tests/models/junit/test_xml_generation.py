@@ -354,7 +354,7 @@ def test_xml(temp_dir, _testsuites, expected_xml_path):
 
 
 def test_save_xml_strips_invalid_xml_characters(temp_dir):
-    message = "\x1b[31mred\x00 caf\u00e9 \U0001f600\ufffe"
+    message = "\x1b[1;31mred\x1b[0m\x00 caf\xe9 \U0001f600\U0000fffe"
     test_case = TestCase(
         classname="Suite",
         name="testExample()",
@@ -368,7 +368,7 @@ def test_save_xml_strips_invalid_xml_characters(temp_dir):
 
     element = ElementTree.parse(xml_path).getroot().find("./testsuite/testcase")
     assert element is not None
-    expected = "[31mred caf\u00e9 \U0001f600"
+    expected = "red caf\xe9 \U0001f600"
     assert element.find("error").get("message") == expected
     assert element.find("error").text == expected
     assert element.find("system-out").text == expected
