@@ -45,11 +45,11 @@ def git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Tuple[Path, Lis
     return tmp_path, commits
 
 
-def _make_tool(previous_commit: Optional[str] = None) -> GitChangelog:
+def _make_tool(previous_commit: Optional[str] = None, commit_limit: int = 50) -> GitChangelog:
     return GitChangelog(
         previous_commit=previous_commit,
         skip_pattern=re.compile(r"^[Mm]erged? (remote-tracking )?(branch|pull request|in) .*"),
-        commit_limit=50,
+        commit_limit=commit_limit,
     )
 
 
@@ -64,6 +64,17 @@ def test_generate_previous_commit_short_sha(git_repo: Tuple[Path, List[str]]):
     assert "* Fix bug B" in output
     assert "* Add feature A" in output
     assert "Initial commit" not in output
+
+
+def test_generate_previous_commit_beyond_commit_limit(git_repo: Tuple[Path, List[str]]):
+    _, commits = git_repo
+    tool = _make_tool(previous_commit=commits[0], commit_limit=1)
+
+    with mock.patch.object(tool.logger, "warning") as mock_warning:
+        tool.generate()
+
+    mock_warning.assert_called_once()
+    assert "was not found in the git log" in mock_warning.call_args[0][0]
 
 
 @pytest.mark.parametrize("tag_name", ["v0.1.0", "v0.1.0-annotated"])
@@ -96,8 +107,11 @@ def test_generate_previous_commit_unknown_ref(git_repo: Tuple[Path, List[str]]):
     tool = _make_tool(previous_commit="nonexistent-ref-12345")
 
     with mock.patch.object(tool, "echo", wraps=tool.echo) as mock_echo:
-        tool.generate()
+        with mock.patch.object(tool.logger, "warning") as mock_warning:
+            tool.generate()
 
+    mock_warning.assert_called_once()
+    assert "Unable to resolve previous commit" in mock_warning.call_args[0][0]
     output = mock_echo.call_args[0][0]
     assert "* Fix bug B" in output
     assert "* Add feature A" in output
