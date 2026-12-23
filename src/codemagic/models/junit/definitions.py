@@ -6,6 +6,7 @@ https://llg.cubic.org/docs/junit/
 from __future__ import annotations
 
 import pathlib
+import re
 from dataclasses import dataclass
 from dataclasses import field
 from itertools import chain
@@ -15,6 +16,9 @@ from xml.dom import minidom
 from xml.etree import ElementTree
 from xml.etree.ElementTree import Element
 from xml.etree.ElementTree import SubElement
+
+# ANSI escape sequences and characters outside of the XML 1.0 range, https://www.w3.org/TR/xml/#charsets
+_UNWANTED_XML_TEXT = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 @dataclass
@@ -77,6 +81,11 @@ class TestSuites:
             **{k: str(v) for k, v in extras.items() if v},
         )
         root.extend([test_suite.as_xml() for test_suite in self.test_suites])
+        for element in root.iter():
+            for name, value in element.items():
+                element.set(name, _UNWANTED_XML_TEXT.sub("", value))
+            if element.text:
+                element.text = _UNWANTED_XML_TEXT.sub("", element.text)
         return root
 
     def save_xml(self, xml_path: pathlib.Path):
