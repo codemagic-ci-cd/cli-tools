@@ -81,17 +81,15 @@ class TestSuites:
             **{k: str(v) for k, v in extras.items() if v},
         )
         root.extend([test_suite.as_xml() for test_suite in self.test_suites])
-        return root
-
-    def save_xml(self, xml_path: pathlib.Path):
-        root = self.as_xml()
-        # Test output can contain control characters, such as ANSI escape codes, that XML does not allow
         for element in root.iter():
             for name, value in element.items():
                 element.set(name, _INVALID_XML_CHARACTERS.sub("", value))
             if element.text:
                 element.text = _INVALID_XML_CHARACTERS.sub("", element.text)
-        xml_str = ElementTree.tostring(root)
+        return root
+
+    def save_xml(self, xml_path: pathlib.Path):
+        xml_str = ElementTree.tostring(self.as_xml())
         pretty_xml = minidom.parseString(xml_str).toprettyxml()
         xml_path.write_text(pretty_xml)
 
