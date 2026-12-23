@@ -2,7 +2,8 @@ Version 0.73.4
 -------------
 
 **Bugfixes**
-- Resolve `--previous-commit` refs (such as short commit hashes and tags) in `git-changelog generate` using `git rev-parse --verify --quiet <ref>^{commit}` instead of requiring a full 40-character commit hash.
+- Fix `git-changelog generate --previous-commit` ignoring short commit hashes and tags, which resulted in too many changelog entries.
+- Show a warning in `git-changelog generate` when the `--previous-commit` value cannot be resolved or is not found in the git log.
 
 Version 0.73.3
 -------------
