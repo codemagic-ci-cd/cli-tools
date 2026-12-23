@@ -16,7 +16,7 @@ git-changelog generate [-h] [--log-stream STREAM] [--no-color] [--version] [-s] 
 ##### `--previous-commit=PREVIOUS_COMMIT`
 
 
-Commit ID starting from which to generate the log
+Commit hash, tag or other ref up to which to generate the log. The commit itself is excluded
 ##### `--skip-pattern=SKIP_PATTERN`
 
 

@@ -17,7 +17,7 @@ class GitChangelogArgument(cli.Argument):
     PREVIOUS_COMMIT = cli.ArgumentProperties(
         flags=("--previous-commit",),
         key="previous_commit",
-        description="Commit ID starting from which to generate the log",
+        description="Commit hash, tag or other ref up to which to generate the log. The commit itself is excluded",
         argparse_kwargs={"required": False, "default": None},
     )
 
