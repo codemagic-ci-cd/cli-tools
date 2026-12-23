@@ -115,6 +115,10 @@ class GitChangelog(cli.CliApp):
             if description and description != previous_description:
                 yield entry
             previous_description = description
+        else:
+            if previous_commit:
+                warning = f'Previous commit "{self.previous_commit}" was not found in the git log'
+                self.logger.warning(cli.Colors.YELLOW(warning))
 
     def _format_log(self, entries):
         descriptions = []
