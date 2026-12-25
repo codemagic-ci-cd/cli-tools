@@ -1,3 +1,13 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `android-keystore create` failing with `Creating keystore failed` when an issuer attribute contains a character that has a special meaning in distinguished names, such as the comma in `--organization "Acme, Inc."`. Attribute values are now escaped before they are passed to `keytool`, so values that were already escaped by hand should be given as plain text.
+- Fix `android-keystore create --distinguished-name` rejecting names with escaped or quoted values, such as `O=Acme\, Inc.` and `O="Acme, Inc."`, and with values that contain `=`.
+
+**Docs**
+- Describe how to use special characters in option `--distinguished-name` of `android-keystore create`.
+
 Version 0.73.4
 -------------
 

@@ -125,7 +125,9 @@ class AndroidKeystoreIssuerArgument(cli.Argument):
             "just define the distinguished name or the certificate that is included in the keystore. "
             "It should describe you or your company as the certificate issuer. "
             "If defined it takes precedence over individually set attributes. "
-            f"For example `{Colors.WHITE('CN=corp.example.com,L=Mountain View,C=US')}`"
+            f"For example `{Colors.WHITE('CN=corp.example.com,L=Mountain View,C=US')}`. "
+            "Commas and other special characters in the values have to be escaped with a backslash, "
+            r"as in `O=Acme\, Inc.`"
         ),
         argparse_kwargs={"required": False},
     )
