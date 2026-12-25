@@ -4,6 +4,7 @@ import re
 import shlex
 import time
 from abc import ABCMeta
+from dataclasses import replace
 from datetime import datetime
 from typing import Dict
 from typing import Iterator
@@ -418,9 +419,9 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         if app_store_version_info_argument is None:
             app_store_version_info = AppStoreVersionInfo(platform=platform)
         elif isinstance(app_store_version_info_argument, Types.AppStoreVersionInfoArgument):
-            app_store_version_info = app_store_version_info_argument.value
+            app_store_version_info = replace(app_store_version_info_argument.value)
         else:
-            app_store_version_info = app_store_version_info_argument
+            app_store_version_info = replace(app_store_version_info_argument)
 
         if platform is not AppStoreVersionArgument.PLATFORM.get_default():
             # Platform has a default value when invoked from CLI,

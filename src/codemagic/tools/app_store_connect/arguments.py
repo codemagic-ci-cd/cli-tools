@@ -257,16 +257,17 @@ class Types:
                 raise ArgumentTypeError(f"Invalid App Store version info: {ve}")
             app_store_version_info = AppStoreVersionInfo(platform=platform)
 
-            try:
-                given_earliest_release_date = given_app_store_version_info["given_app_store_version_info"]
-                app_store_version_info.earliest_release_date = cli.CommonArgumentTypes.iso_8601_datetime(
-                    given_earliest_release_date,
-                )
-                Types.EarliestReleaseDate.validate(app_store_version_info.earliest_release_date)
-            except KeyError:
-                pass
-            except ArgumentTypeError as ate:
-                raise ArgumentTypeError(f'Invalid "earliest_release_date" in App Store version info: {ate}') from ate
+            given_earliest_release_date = given_app_store_version_info.get("earliest_release_date")
+            if given_earliest_release_date is not None:
+                try:
+                    app_store_version_info.earliest_release_date = cli.CommonArgumentTypes.iso_8601_datetime(
+                        given_earliest_release_date,
+                    )
+                    Types.EarliestReleaseDate.validate(app_store_version_info.earliest_release_date)
+                except ArgumentTypeError as ate:
+                    raise ArgumentTypeError(
+                        f'Invalid "earliest_release_date" in App Store version info: {ate}',
+                    ) from ate
 
             if "release_type" in given_app_store_version_info:
                 try:
