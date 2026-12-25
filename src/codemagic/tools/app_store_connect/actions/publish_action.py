@@ -453,7 +453,8 @@ class PublishAction(AbstractBaseAction, metaclass=ABCMeta):
             )
 
         if app_store_options:
-            if not app_store_options.version_string:
+            version_info = app_store_options.app_store_version_info
+            if not app_store_options.version_string and not (version_info and version_info.version_string):
                 app_store_options = dataclasses.replace(
                     app_store_options,
                     version_string=application_package.version,
