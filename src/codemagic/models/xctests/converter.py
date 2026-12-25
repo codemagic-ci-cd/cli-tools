@@ -54,6 +54,28 @@ class XcResultConverter:
                 yield from cls._iter_nodes(child, node_type, skip_subtree_node_type)
 
     @classmethod
+    def _iter_test_suite_nodes(cls, root_node: XcTestNode) -> Iterator[XcTestNode]:
+        if root_node.node_type is XcTestNodeType.TEST_SUITE:
+            yield root_node
+            return
+
+        # Swift Testing tests that are declared outside of a suite are direct children
+        # of the test bundle. The bundle takes the place of the test suite for them.
+        if any(child.node_type is XcTestNodeType.TEST_CASE for child in root_node.children):
+            yield root_node
+
+        for child in root_node.children:
+            yield from cls._iter_test_suite_nodes(child)
+
+    @classmethod
+    def _get_test_case_nodes(cls, xc_test_suite: XcTestNode) -> List[XcTestNode]:
+        if xc_test_suite.node_type is XcTestNodeType.TEST_SUITE:
+            return list(cls._iter_nodes(xc_test_suite, XcTestNodeType.TEST_CASE))
+
+        # Test cases from the suites of a test bundle are reported with those suites
+        return [child for child in xc_test_suite.children if child.node_type is XcTestNodeType.TEST_CASE]
+
+    @classmethod
     def _get_run_destination(cls, root_node: XcTestNode) -> Optional[XcDevice]:
         # TODO: support multiple run destinations
         #  As a first iteration only the first test destination is used
@@ -170,7 +192,8 @@ class XcResultConverter:
         else:
             method_name = ""
 
-        if xc_test_case.node_identifier:
+        # Identifiers of the tests that are declared outside of a suite do not include a class name
+        if xc_test_case.node_identifier and xc_test_suite.node_type is XcTestNodeType.TEST_SUITE:
             classname = xc_test_case.node_identifier.split("/", maxsplit=1)[0]
         elif xc_test_suite.name:
             classname = xc_test_suite.name
@@ -215,7 +238,7 @@ class XcResultConverter:
 
     @classmethod
     def _get_test_suite(cls, xc_test_suite: XcTestNode, xc_test_result_summary: XcSummary) -> TestSuite:
-        xc_test_cases = list(cls._iter_nodes(xc_test_suite, XcTestNodeType.TEST_CASE))
+        xc_test_cases = cls._get_test_case_nodes(xc_test_suite)
 
         timestamp = None
         if xc_test_result_summary.finish_time:
@@ -245,7 +268,7 @@ class XcResultConverter:
         test_suites = [
             self._get_test_suite(xc_test_suite_node, xc_summary)
             for xc_test_node in xc_tests.test_nodes
-            for xc_test_suite_node in self._iter_nodes(xc_test_node, XcTestNodeType.TEST_SUITE)
+            for xc_test_suite_node in self._iter_test_suite_nodes(xc_test_node)
         ]
 
         return TestSuites(
