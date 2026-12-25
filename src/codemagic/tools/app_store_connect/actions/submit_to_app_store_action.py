@@ -453,9 +453,10 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         whats_new: Optional[Union[str, Types.WhatsNewArgument]] = None,
     ) -> List[AppStoreVersionLocalizationInfo]:
         if isinstance(app_store_version_localizations, Types.AppStoreVersionLocalizationInfoArgument):
-            app_store_version_localization_infos = app_store_version_localizations.value
+            given_localization_infos = app_store_version_localizations.value
         else:
-            app_store_version_localization_infos = app_store_version_localizations or []
+            given_localization_infos = app_store_version_localizations or []
+        app_store_version_localization_infos = [replace(info) for info in given_localization_infos]
 
         app_store_version_localization_info = AppStoreVersionLocalizationInfo(
             description=description,

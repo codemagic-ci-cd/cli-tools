@@ -5,6 +5,8 @@ Version 0.73.5
 - Fix `app-store-connect publish` ignoring `version_string` from `--app-store-version-info` and using the version of the application package for the App Store submission instead.
 - Fix `app-store-connect publish` and `app-store-connect builds submit-to-app-store` ignoring `earliest_release_date` from `--app-store-version-info`. The date is now also validated in the same way as `--earliest-release-date`.
 - Fix `app-store-connect publish` reusing the platform of the previous package for App Store submission when `--app-store-version-info` is used and packages for different platforms are published together.
+- Fix `app-store-connect publish` dropping `whats_new` of `--app-store-version-localizations` from App Store submission when the package is published together with the first release for another platform.
+- Fix `app-store-connect publish` repeating App Store version localization and beta test info updates when multiple packages are published together.
 
 Version 0.73.4
 -------------
