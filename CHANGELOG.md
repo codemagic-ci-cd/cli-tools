@@ -1,3 +1,9 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `xcode-project run-tests`, `xcode-project junit-test-results` and `xcode-project test-summary` leaving out Swift Testing tests that are declared outside of a suite, such as free `@Test` functions. Failures of those tests were missing from the printed summary and from the JUnit test report. They are now reported in a test suite named after the test bundle.
+
 Version 0.73.4
 -------------
 

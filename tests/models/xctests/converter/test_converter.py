@@ -1,5 +1,7 @@
 from datetime import datetime
 from datetime import timezone
+from typing import Any
+from typing import Dict
 from typing import List
 from unittest import mock
 
@@ -131,6 +133,89 @@ def test_converter(mock_datetime, expected_properties):
         time=3.0,
         error=Error(message="banaanUITests.swift:40: failed - Bad UI", type="Failure"),
     )
+
+
+@pytest.fixture
+def tests_outside_suites() -> List[Dict[str, Any]]:
+    """
+    Swift Testing `@Test` functions that are not declared in a suite
+    """
+    return [
+        {
+            "duration": "0,25s",
+            "name": "freeFunctionPasses()",
+            "nodeIdentifier": "freeFunctionPasses()",
+            "nodeType": "Test Case",
+            "result": "Passed",
+        },
+        {
+            "children": [
+                {
+                    "name": "FreeTests.swift:8: Expectation failed: 1 == 2",
+                    "nodeType": "Failure Message",
+                    "result": "Failed",
+                },
+            ],
+            "duration": "0,5s",
+            "name": "Custom display name",
+            "nodeIdentifier": "freeFunctionFails()",
+            "nodeType": "Test Case",
+            "result": "Failed",
+        },
+    ]
+
+
+@pytest.mark.parametrize("bundle_index", (0, 1))
+def test_tests_outside_suites(bundle_index, test_results_tests_dict, tests_outside_suites):
+    suites_without_free_tests = XcResultConverter(...).convert().test_suites
+
+    test_bundle = test_results_tests_dict["testNodes"][0]["children"][bundle_index]
+    test_bundle["children"].extend(tests_outside_suites)
+    test_suites = XcResultConverter(...).convert()
+
+    assert test_suites.tests == 10
+    assert test_suites.errors == 4
+    assert test_suites.time == 6.21875
+
+    # Tests that belong to a suite are reported as before and are not repeated in the bundle's test suite
+    bundle_test_suite = test_suites.test_suites.pop(bundle_index)
+    assert test_suites.test_suites == suites_without_free_tests
+
+    bundle_name = test_bundle["name"]
+    assert bundle_test_suite.name == f"{bundle_name} [iOS 18.0 iPhone SE (3rd generation)]"
+    assert bundle_test_suite.package == bundle_name
+    assert bundle_test_suite.tests == 2
+    assert bundle_test_suite.errors == 1
+    assert bundle_test_suite.skipped == 0
+    assert bundle_test_suite.time == 0.75
+    assert Property(name="title", value=bundle_name) in bundle_test_suite.properties
+    assert bundle_test_suite.testcases == [
+        TestCase(
+            classname=bundle_name,
+            name="freeFunctionPasses()",
+            status="Passed",
+            time=0.25,
+        ),
+        TestCase(
+            classname=bundle_name,
+            name="Custom display name",
+            status="Failed",
+            time=0.5,
+            error=Error(message="FreeTests.swift:8: Expectation failed: 1 == 2", type="Failure"),
+        ),
+    ]
+
+
+def test_bundle_with_only_tests_outside_suites(test_results_tests_dict, tests_outside_suites):
+    test_plan = test_results_tests_dict["testNodes"][0]
+    test_plan["children"] = [{**test_plan["children"][0], "children": tests_outside_suites}]
+
+    test_suites = XcResultConverter(...).convert()
+
+    assert len(test_suites.test_suites) == 1
+    assert test_suites.tests == 2
+    assert test_suites.errors == 1
+    assert test_suites.has_failed_tests()
 
 
 @pytest.mark.parametrize(
