@@ -1,3 +1,9 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `xcode-project detect-bundle-id` failing with `Unable to obtain Bundle ID` when `PRODUCT_BUNDLE_IDENTIFIER` is defined only at the project level in `project.pbxproj`, and properly fall back to reading `project.pbxproj` when `xcodebuild -showBuildSettings` returns no bundle IDs.
+
 Version 0.73.4
 -------------
 
