@@ -1,3 +1,9 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `app-store-connect` (`publish`, `submit-to-testflight`, `submit-to-app-store`) stopping build processing wait early when only one of `externalBuildState` or `internalBuildState` had finished processing while the other was still `PROCESSING`.
+
 Version 0.73.4
 -------------
 

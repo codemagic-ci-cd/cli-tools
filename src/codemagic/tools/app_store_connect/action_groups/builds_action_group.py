@@ -301,7 +301,7 @@ class BuildsActionGroup(AbstractBaseAction, metaclass=ABCMeta):
 
             if (
                 build_beta_detail.attributes.externalBuildState is not ExternalBetaState.PROCESSING
-                or build_beta_detail.attributes.internalBuildState is not InternalBetaState.PROCESSING
+                and build_beta_detail.attributes.internalBuildState is not InternalBetaState.PROCESSING
             ):
                 self.logger.info(
                     Colors.GREEN("Processing build %s beta detail %s is completed"),
