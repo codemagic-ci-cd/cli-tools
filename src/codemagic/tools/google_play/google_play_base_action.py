@@ -31,7 +31,12 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
     # Define signatures for self-reference to other action groups
 
     @contextlib.contextmanager
-    def using_app_edit(self, package_name: str, edit: Optional[AppEdit] = None) -> Generator[AppEdit, None, None]:
+    def using_app_edit(
+        self,
+        package_name: str,
+        edit: Optional[AppEdit] = None,
+        commit: bool = False,
+    ) -> Generator[AppEdit, None, None]:
         from ..google_play import GooglePlay
 
         _ = GooglePlay.using_app_edit  # Implementation

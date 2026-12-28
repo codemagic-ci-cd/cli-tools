@@ -1,3 +1,12 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `google-play` actions `apks upload`, `bundles upload`, `deobfuscation-files upload`, `expansion-files upload` and `expansion-files reference` reporting success without saving the changes to Google Play. The app edit that these actions create is now committed instead of being deleted.
+
+**Development**
+- Add keyword argument `commit` to `GooglePlay.using_app_edit`. Python API methods `upload_apk`, `upload_bundle`, `upload_deobfuscation_file`, `upload_expansion_file` and `reference_expansion_file` commit the edit only when they create it. An edit given with argument `edit` is still left for the caller to commit.
+
 Version 0.73.4
 -------------
 

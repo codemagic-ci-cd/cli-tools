@@ -64,12 +64,20 @@ class GooglePlay(
         )
 
     @contextlib.contextmanager
-    def using_app_edit(self, package_name: str, edit: Optional[AppEdit] = None) -> Generator[AppEdit, None, None]:
+    def using_app_edit(
+        self,
+        package_name: str,
+        edit: Optional[AppEdit] = None,
+        commit: bool = False,
+    ) -> Generator[AppEdit, None, None]:
         created_edit: Optional[AppEdit] = None
         try:
             if edit is None:
                 created_edit = self.client.edits.create(package_name=package_name)
                 yield cast(AppEdit, created_edit)
+                if commit:
+                    self.client.edits.commit(created_edit, package_name=package_name)
+                    created_edit = None  # Committed edit is closed and cannot be deleted
             else:
                 yield edit
         finally:

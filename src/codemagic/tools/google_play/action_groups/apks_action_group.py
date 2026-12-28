@@ -80,7 +80,7 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
 
         package_name = apk_package.get_package_name()
         try:
-            with self.using_app_edit(package_name, edit) as edit:
+            with self.using_app_edit(package_name, edit, commit=True) as edit:
                 apk = self.client.apks.upload(
                     package_name,
                     edit.id,

@@ -41,7 +41,7 @@ class DeobfuscationFilesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         upload_message = f'Upload {deobfuscation_file_type} deobfuscation file "{deobfuscation_file_path}'
         self.logger.info(Colors.BLUE(upload_message))
         try:
-            with self.using_app_edit(package_name, edit) as edit:
+            with self.using_app_edit(package_name, edit, commit=True) as edit:
                 deobfuscation_file = self.client.deobfuscation_files.upload(
                     package_name,
                     edit.id,

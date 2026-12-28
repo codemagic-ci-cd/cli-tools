@@ -40,7 +40,7 @@ class ExpansionFilesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
 
         self.logger.info(Colors.BLUE(f'Upload {expansion_file_type} expansion file "{expansion_file_path}'))
         try:
-            with self.using_app_edit(package_name, edit) as edit:
+            with self.using_app_edit(package_name, edit, commit=True) as edit:
                 expansion_file = self.client.expansion_files.upload(
                     package_name,
                     edit.id,
@@ -84,7 +84,7 @@ class ExpansionFilesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         )
         self.logger.info(Colors.BLUE(message))
         try:
-            with self.using_app_edit(package_name, edit) as edit:
+            with self.using_app_edit(package_name, edit, commit=True) as edit:
                 expansion_file = self.client.expansion_files.update(
                     package_name,
                     edit.id,
