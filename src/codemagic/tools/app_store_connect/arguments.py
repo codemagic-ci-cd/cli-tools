@@ -249,6 +249,10 @@ class Types:
                 keys = ", ".join(map(str, invalid_keys))
                 raise ArgumentTypeError(f"Unknown App Store version option(s) {keys}")
 
+            for key, value in given_app_store_version_info.items():
+                if value is not None and not isinstance(value, str):
+                    raise ArgumentTypeError(f'Invalid "{key}" in App Store version info: expected a string')
+
             try:
                 platform = Platform(given_app_store_version_info["platform"])
             except KeyError:

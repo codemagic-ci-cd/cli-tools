@@ -48,3 +48,18 @@ def test_no_earliest_release_date(raw_value):
 def test_invalid_earliest_release_date(earliest_release_date):
     with pytest.raises(ArgumentTypeError, match='Invalid "earliest_release_date" in App Store version info'):
         Types.AppStoreVersionInfoArgument(json.dumps({"earliest_release_date": earliest_release_date}))
+
+
+@pytest.mark.parametrize("field", ["version_string", "earliest_release_date", "copyright"])
+@pytest.mark.parametrize("value", [2.0, False, [], {}])
+def test_non_string_version_info(field, value):
+    with pytest.raises(ArgumentTypeError, match=f'Invalid "{field}" in App Store version info'):
+        Types.AppStoreVersionInfoArgument(json.dumps({field: value}))
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_optional_version_strings(value):
+    raw_value = json.dumps({"version_string": value, "copyright": value})
+    info = Types.AppStoreVersionInfoArgument(raw_value).value
+    assert info.version_string == value
+    assert info.copyright == value
