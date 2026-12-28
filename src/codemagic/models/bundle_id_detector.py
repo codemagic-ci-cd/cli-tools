@@ -44,12 +44,9 @@ class BundleIdDetector(RunningCliAppMixin, StringConverterMixin):
         """
         :raises: IOError, ValueError
         """
-        bundle_ids: List[str] = []
         if self._can_use_xcodebuild():
-            bundle_ids = list(self._detect_with_xcodebuild())
-        if not bundle_ids:
-            bundle_ids = list(self._detect_from_project())
-        return bundle_ids
+            return list(self._detect_with_xcodebuild())
+        return list(self._detect_from_project())
 
     def _get_xcodebuild_command(self) -> List[str]:
         cmd = ["xcodebuild", "-project", str(self.xcode_project)]

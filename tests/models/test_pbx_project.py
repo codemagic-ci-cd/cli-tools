@@ -13,13 +13,14 @@ def _make_project_data(
     target_build_settings: Optional[Dict[str, Any]] = None,
     project_build_settings: Optional[Dict[str, Any]] = None,
     config_name: str = "Release",
+    project_config_name: str = "Release",
     target_name: str = "MyApp",
 ) -> Dict[str, Any]:
     target_config: Dict[str, Any] = {"isa": "XCBuildConfiguration", "name": config_name}
     if target_build_settings is not None:
         target_config["buildSettings"] = target_build_settings
 
-    project_config: Dict[str, Any] = {"isa": "XCBuildConfiguration", "name": config_name}
+    project_config: Dict[str, Any] = {"isa": "XCBuildConfiguration", "name": project_config_name}
     if project_build_settings is not None:
         project_config["buildSettings"] = project_build_settings
 
@@ -80,6 +81,17 @@ def test_get_bundle_id_raises_when_missing_in_both():
     data = _make_project_data(
         target_build_settings={},
         project_build_settings={},
+    )
+    project = PbxProject(data)
+    with pytest.raises(ValueError, match=r"Unable to obtain Bundle ID for target MyApp \[Release\]"):
+        project.get_bundle_id("MyApp", "Release")
+
+
+def test_get_bundle_id_ignores_project_configuration_with_different_name():
+    data = _make_project_data(
+        target_build_settings={},
+        project_build_settings={"PRODUCT_BUNDLE_IDENTIFIER": "com.example.project"},
+        project_config_name="Debug",
     )
     project = PbxProject(data)
     with pytest.raises(ValueError, match=r"Unable to obtain Bundle ID for target MyApp \[Release\]"):
