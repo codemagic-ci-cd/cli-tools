@@ -72,7 +72,6 @@ class XcResultConverter:
         if xc_test_suite.node_type is XcTestNodeType.TEST_SUITE:
             return list(cls._iter_nodes(xc_test_suite, XcTestNodeType.TEST_CASE))
 
-        # Test cases from the suites of a test bundle are reported with those suites
         return [child for child in xc_test_suite.children if child.node_type is XcTestNodeType.TEST_CASE]
 
     @classmethod
@@ -192,7 +191,6 @@ class XcResultConverter:
         else:
             method_name = ""
 
-        # Identifiers of the tests that are declared outside of a suite do not include a class name
         if xc_test_case.node_identifier and xc_test_suite.node_type is XcTestNodeType.TEST_SUITE:
             classname = xc_test_case.node_identifier.split("/", maxsplit=1)[0]
         elif xc_test_suite.name:
