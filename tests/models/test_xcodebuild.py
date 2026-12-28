@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import io
 import pathlib
 import sys
+from typing import List
 
 from codemagic.models.xcodebuild import Xcodebuild
 from codemagic.models.xcodebuild import XcodebuildCliProcess
@@ -105,5 +107,99 @@ def test_execute_normalizes_line_endings(capsys):
         process.execute()
         assert capsys.readouterr().out == "10%\n20%\ndone\n"
         assert process.stdout == "10%\n20%\ndone\n"
+    finally:
+        process.log_path.unlink(missing_ok=True)
+
+
+def test_handle_streams_split_crlf(capsys):
+    process = XcodebuildCliProcess(["true"], print_streams=True)
+    try:
+        with process.log_path.open("wb") as log_fd:
+            log_fd.write(b"line1\r")
+            log_fd.flush()
+            process._handle_streams(buffer_size=8192)
+
+            log_fd.write(b"\nline2\r\n")
+            log_fd.flush()
+            process._handle_streams()
+
+        captured = capsys.readouterr()
+        assert captured.out == "line1\nline2\n"
+    finally:
+        if process._buffer:
+            process._buffer.close()
+        process.log_path.unlink(missing_ok=True)
+
+
+def test_execute_non_utf8_stdout_locale(monkeypatch):
+    # US-ASCII stdout: multibyte UTF-8 and replacement chars cannot be encoded
+    ascii_buf = io.BytesIO()
+    ascii_stdout = io.TextIOWrapper(ascii_buf, encoding="ascii", errors="strict")
+    monkeypatch.setattr(sys, "stdout", ascii_stdout)
+
+    script = "import sys; sys.stdout.buffer.write('テスト '.encode('utf-8') + b'\\xff\\n'); sys.stdout.buffer.flush()"
+    process = XcodebuildCliProcess([sys.executable, "-c", script], print_streams=True)
+    try:
+        process.execute()
+        ascii_stdout.flush()
+        assert process.returncode == 0
+        assert ascii_buf.getvalue() == b"??? ?\n"
+        assert process.stdout == "テスト \ufffd\n"
+    finally:
+        process.log_path.unlink(missing_ok=True)
+
+    # ISO-8859-1 stdout: 'é' is representable, replacement char U+FFFD is not
+    latin1_buf = io.BytesIO()
+    latin1_stdout = io.TextIOWrapper(latin1_buf, encoding="iso8859-1", errors="strict")
+    monkeypatch.setattr(sys, "stdout", latin1_stdout)
+
+    script_latin1 = (
+        "import sys; sys.stdout.buffer.write('café '.encode('utf-8') + b'\\xff\\n'); sys.stdout.buffer.flush()"
+    )
+    process_latin1 = XcodebuildCliProcess([sys.executable, "-c", script_latin1], print_streams=True)
+    try:
+        process_latin1.execute()
+        latin1_stdout.flush()
+        assert process_latin1.returncode == 0
+        assert latin1_buf.getvalue().decode("iso8859-1") == "café ?\n"
+        assert process_latin1.stdout == "café \ufffd\n"
+    finally:
+        process_latin1.log_path.unlink(missing_ok=True)
+
+
+def test_execute_with_xcpretty(capsys):
+    class FakeXcpretty:
+        def __init__(self):
+            self.chunks: List[str] = []
+            self.flushed = False
+
+        def format(self, chunk: str):
+            self.chunks.append(chunk)
+
+        def flush(self):
+            self.flushed = True
+
+    fake_xcpretty = FakeXcpretty()
+    script = (
+        "import sys, time; "
+        "data = 'テスト '.encode('utf-8') + b'\\xff\\n'; "
+        "sys.stdout.buffer.write(data[:2]); "
+        "sys.stdout.buffer.flush(); "
+        "time.sleep(0.05); "
+        "sys.stdout.buffer.write(data[2:]); "
+        "sys.stdout.buffer.flush()"
+    )
+    process = XcodebuildCliProcess(
+        [sys.executable, "-c", script],
+        xcpretty=fake_xcpretty,  # type: ignore[arg-type]
+        print_streams=True,
+    )
+    try:
+        process.execute(poll_interval=0.01)
+        assert process.returncode == 0
+        assert "".join(fake_xcpretty.chunks) == "テスト \ufffd\n"
+        assert fake_xcpretty.flushed is True
+        assert capsys.readouterr().out == ""
+        assert process.stdout == "テスト \ufffd\n"
     finally:
         process.log_path.unlink(missing_ok=True)

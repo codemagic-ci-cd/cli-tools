@@ -364,7 +364,12 @@ class XcodebuildCliProcess(CliProcess):
         elif self.xcpretty:
             self.xcpretty.format(chunk)
         else:
-            sys.stdout.write(chunk)
+            try:
+                sys.stdout.write(chunk)
+            except UnicodeEncodeError:
+                encoding = sys.stdout.encoding or "utf-8"
+                safe_chunk = chunk.encode(encoding, errors="replace").decode(encoding)
+                sys.stdout.write(safe_chunk)
 
     def _handle_streams(self, buffer_size: Optional[int] = None):
         if self._buffer is None:
