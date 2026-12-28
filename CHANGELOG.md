@@ -1,3 +1,9 @@
+Version 0.73.5
+-------------
+
+**Bugfixes**
+- Fix `xcode-project` actions (`build-ipa`, `run-tests`, etc.) failing with `UnicodeDecodeError` when `xcodebuild` output splits a multi-byte UTF-8 character across buffer reads or contains invalid UTF-8 bytes.
+
 Version 0.73.4
 -------------
 

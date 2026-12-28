@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import codecs
+import io
 import itertools
 import os
 import pathlib
@@ -67,7 +69,11 @@ class Xcodebuild(RunningCliAppMixin):
     def _log_process(self, xcodebuild_cli_process: Optional[XcodebuildCliProcess]):
         if not xcodebuild_cli_process:
             return
-        with self.logs_path.open("a") as fd, xcodebuild_cli_process.log_path.open("r") as process_logs:
+        with self.logs_path.open("a", encoding="utf-8") as fd, xcodebuild_cli_process.log_path.open(
+            "r",
+            encoding="utf-8",
+            errors="replace",
+        ) as process_logs:
             fd.write(f">>> {xcodebuild_cli_process.safe_form}")
             fd.write("\n\n")
 
@@ -340,12 +346,13 @@ class XcodebuildCliProcess(CliProcess):
         super().__init__(*args, **kwargs)
         with tempfile.NamedTemporaryFile(prefix="xcodebuild_", suffix=".log", delete=False) as tf:
             self.log_path = pathlib.Path(tf.name)
-        self._buffer: Optional[IO] = None
+        self._buffer: Optional[IO[bytes]] = None
+        self._decoder: Optional[io.IncrementalNewlineDecoder] = None
         self.xcpretty = xcpretty
 
     @property
     def stdout(self) -> str:
-        return self.log_path.read_text()
+        return self.log_path.read_text(encoding="utf-8", errors="replace")
 
     @property
     def stderr(self) -> str:
@@ -360,11 +367,17 @@ class XcodebuildCliProcess(CliProcess):
             sys.stdout.write(chunk)
 
     def _handle_streams(self, buffer_size: Optional[int] = None):
-        if not self._buffer:
-            self._buffer = self.log_path.open("r")
-        lines = self._buffer.readlines(buffer_size or -1)
-        chunk = "".join(lines)
-        self._print_stream(chunk)
+        if self._buffer is None:
+            self._buffer = self.log_path.open("rb")
+            self._decoder = io.IncrementalNewlineDecoder(
+                codecs.getincrementaldecoder("utf-8")(errors="replace"),
+                translate=True,
+            )
+        raw = self._buffer.read(buffer_size or -1)
+        assert self._decoder is not None
+        chunk = self._decoder.decode(raw, final=buffer_size is None)
+        if chunk:
+            self._print_stream(chunk)
 
     def execute(self, *args, **kwargs) -> XcodebuildCliProcess:
         try:
@@ -376,6 +389,7 @@ class XcodebuildCliProcess(CliProcess):
             if self._buffer:
                 self._buffer.close()
                 self._buffer = None
+            self._decoder = None
             if self.xcpretty:
                 self.xcpretty.flush()
 
