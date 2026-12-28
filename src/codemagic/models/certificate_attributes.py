@@ -12,6 +12,7 @@ from typing import Tuple
 # String representation of distinguished names is defined in RFC 4514. Quoted values
 # are from the older RFC 1779, but "keytool" and other tools still support them.
 _ESCAPE_SEQUENCE = r'\\(?:[ "#+,;<=>\\]|[0-9a-fA-F]{2})'
+_TRIM_UNESCAPED_SPACES_PATTERN = re.compile(rf"[ ]*(?P<value>(?:{_ESCAPE_SEQUENCE}|.)*?)[ ]*", re.DOTALL)
 _QUOTED_VALUE_PATTERN = re.compile(rf'^"(?P<quoted_value>(?:{_ESCAPE_SEQUENCE}|[^"\\])*)"\Z')
 _VALID_ESCAPE_PATTERN = re.compile(r"(?P<hex_pairs>(?:\\[0-9a-fA-F]{2})+)|\\(?P<character>[ \"#+,;<=>\\])")
 _COMPONENT_PATTERN = re.compile(
@@ -68,8 +69,10 @@ class CertificateAttributes:
             position = match.end()
             if match["name"] is None:
                 continue  # Ignore empty components
-            value = match["value"] if match["quoted_value"] is None else match["quoted_value"]
-            yield match["name"], cls._unescape_value(value)
+            if match["quoted_value"] is not None:
+                yield match["name"], cls._unescape_value(match["quoted_value"]).strip(" ")
+            else:
+                yield match["name"], cls._unescape_value(match["value"])
 
     @classmethod
     def parse_attribute_value(cls, value: str) -> str:
@@ -78,9 +81,13 @@ class CertificateAttributes:
         unquote a value that is fully wrapped in quotes and unescape valid
         backslash escapes, treating everything else as plain text.
         """
+        trimmed_match = _TRIM_UNESCAPED_SPACES_PATTERN.fullmatch(value)
+        assert trimmed_match is not None
+        value = trimmed_match["value"]
+
         quoted_match = _QUOTED_VALUE_PATTERN.match(value)
         if quoted_match is not None:
-            return cls._unescape_value(quoted_match["quoted_value"])
+            return cls._unescape_value(quoted_match["quoted_value"]).strip(" ")
 
         def unescape(match: re.Match) -> str:
             if match["hex_pairs"]:
