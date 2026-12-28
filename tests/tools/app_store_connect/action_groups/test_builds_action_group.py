@@ -1,4 +1,5 @@
 import time
+from typing import Dict
 from unittest import mock
 
 import pytest
@@ -8,6 +9,7 @@ from codemagic.apple.resources import BuildProcessingState
 from codemagic.apple.resources import ExternalBetaState
 from codemagic.apple.resources import InternalBetaState
 from codemagic.tools import AppStoreConnect
+from codemagic.tools.app_store_connect.action_groups import builds_action_group
 
 
 def _build(processing_state: BuildProcessingState) -> mock.Mock:
@@ -114,3 +116,76 @@ def test_wait_until_build_beta_detail_is_processed_returns_immediately_when_both
 
     assert result is completed
     assert api_client.builds.read_beta_detail.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("external_state", "internal_state"),
+    [
+        (ExternalBetaState.PROCESSING, InternalBetaState.READY_FOR_BETA_TESTING),
+        (ExternalBetaState.READY_FOR_BETA_SUBMISSION, InternalBetaState.PROCESSING),
+    ],
+)
+def test_wait_until_build_beta_detail_is_processed_times_out_when_one_state_keeps_processing(
+    mock_app_store_connect: AppStoreConnect,
+    external_state: ExternalBetaState,
+    internal_state: InternalBetaState,
+):
+    api_client = mock.Mock()
+    api_client.builds.read_beta_detail.return_value = _beta_detail(external_state, internal_state)
+
+    with mock.patch.object(
+        AppStoreConnect,
+        "api_client",
+        new_callable=mock.PropertyMock,
+        return_value=api_client,
+    ), mock.patch.object(builds_action_group, "time") as mock_time:
+        mock_time.time.side_effect = (0, 30, 60)
+        with pytest.raises(IOError, match="beta detail beta-detail-id processing timed out in 1 minutes"):
+            mock_app_store_connect._wait_until_build_beta_detail_is_processed(
+                _build(BuildProcessingState.VALID),
+                processing_started_at=0,
+                max_processing_minutes=1,
+                retry_wait_seconds=30,
+            )
+
+    assert api_client.builds.read_beta_detail.call_count == 2
+    assert mock_time.sleep.call_args_list == [mock.call(30), mock.call(30)]
+
+
+@pytest.mark.parametrize(
+    ("wait_kwargs", "expected_beta_detail_reads"),
+    [
+        ({}, 1),
+        ({"wait_for_beta_details": True}, 1),
+        ({"wait_for_beta_details": False}, 0),
+    ],
+)
+def test_wait_until_build_is_processed_beta_details(
+    mock_app_store_connect: AppStoreConnect,
+    wait_kwargs: Dict[str, bool],
+    expected_beta_detail_reads: int,
+):
+    processed_build = _build(BuildProcessingState.VALID)
+    api_client = mock.Mock()
+    api_client.builds.read.return_value = processed_build
+    api_client.builds.read_beta_detail.return_value = _beta_detail(
+        ExternalBetaState.READY_FOR_BETA_SUBMISSION,
+        InternalBetaState.READY_FOR_BETA_TESTING,
+    )
+
+    with mock.patch.object(
+        AppStoreConnect,
+        "api_client",
+        new_callable=mock.PropertyMock,
+        return_value=api_client,
+    ), mock.patch.object(mock_app_store_connect, "printer"):
+        build = mock_app_store_connect.wait_until_build_is_processed(
+            _build(BuildProcessingState.PROCESSING),
+            max_processing_minutes=1,
+            retry_wait_seconds=0,
+            **wait_kwargs,
+        )
+
+    assert build is processed_build
+    assert api_client.builds.read.call_count == 1
+    assert api_client.builds.read_beta_detail.call_count == expected_beta_detail_reads

@@ -1,5 +1,7 @@
 from unittest import mock
 
+import pytest
+
 from codemagic.apple.resources import App
 from codemagic.apple.resources import AppStoreVersion
 from codemagic.apple.resources import Build
@@ -84,7 +86,7 @@ def test_submit_to_app_store_platform_using_version_info(
 
     mock_api_client.builds.read_with_include.assert_called_once_with(build.id, App)
     mock_cancel_previous_submissions.assert_called_once_with(application_id=app.id, platform=Platform.MAC_OS)
-    mock_wait_until_build_is_processed.assert_called_once_with(build, 23)
+    mock_wait_until_build_is_processed.assert_called_once_with(build, 23, wait_for_beta_details=False)
     mock_manage_app_store_version_phased_release.assert_called_once_with(app_store_version, True)
     mock_create_review_submission.assert_called_once_with(app, Platform.MAC_OS)
     mock_create_review_submission_item.assert_called_once_with(
@@ -94,3 +96,31 @@ def test_submit_to_app_store_platform_using_version_info(
     mock_confirm_review_submission.assert_called_once_with(review_submission.id)
     assert created_review_submission == review_submission
     assert created_review_submission_item == review_submission_item
+
+
+@mock.patch("codemagic.tools.AppStoreConnect.api_client")
+def test_submit_to_app_store_keeps_previous_submissions_when_build_processing_times_out(
+    mock_api_client: mock.MagicMock,
+    mock_app_store_connect: AppStoreConnect,
+):
+    build = mock.MagicMock(spec=Build, id=ResourceId("build-id"))
+    app = mock.MagicMock(spec=App, id=ResourceId("app-id"))
+    mock_api_client.builds.read_with_include.return_value = (build, app)
+
+    with mock.patch.object(
+        mock_app_store_connect,
+        "wait_until_build_is_processed",
+        side_effect=IOError("Waiting for build processing timed out"),
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "cancel_review_submissions",
+        return_value=[],
+    ) as mock_cancel_review_submissions:
+        with pytest.raises(IOError, match="timed out"):
+            mock_app_store_connect.submit_to_app_store(
+                build.id,
+                max_build_processing_wait=1,
+                cancel_previous_submissions=True,
+            )
+
+    mock_cancel_review_submissions.assert_not_called()

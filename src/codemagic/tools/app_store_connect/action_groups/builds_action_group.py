@@ -336,15 +336,20 @@ class BuildsActionGroup(AbstractBaseAction, metaclass=ABCMeta):
         build: Build,
         max_processing_minutes: int,
         retry_wait_seconds: int = 30,
+        wait_for_beta_details: bool = True,
     ) -> Build:
         """
         Wait until
         1. build's processing state becomes 'processed', and
         2. beta details of the build report that both external and internal build
-           state are not processing anymore.
+           state are not processing anymore. Beta details are only relevant for
+           TestFlight, use `wait_for_beta_details=False` to skip waiting for them.
         Returns updated build instance that is already processed.
         """
-        self.logger.info(Colors.BLUE(f"\nWait until build {build.id} and its beta details are processed"))
+        if wait_for_beta_details:
+            self.logger.info(Colors.BLUE(f"\nWait until build {build.id} and its beta details are processed"))
+        else:
+            self.logger.info(Colors.BLUE(f"\nWait until build {build.id} is processed"))
 
         processing_started_at = time.time()
 
@@ -354,6 +359,12 @@ class BuildsActionGroup(AbstractBaseAction, metaclass=ABCMeta):
             max_processing_minutes,
             retry_wait_seconds,
         )
+
+        if not wait_for_beta_details:
+            self.logger.info(Colors.GREEN("\nProcessed build is"))
+            self.printer.print_resource(build, True)
+            return build
+
         build_beta_detail = self._wait_until_build_beta_detail_is_processed(
             build,
             processing_started_at,

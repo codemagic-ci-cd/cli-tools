@@ -2,7 +2,9 @@ Version 0.73.5
 -------------
 
 **Bugfixes**
-- Fix `app-store-connect` (`publish`, `submit-to-testflight`, `submit-to-app-store`) stopping build processing wait early when only one of `externalBuildState` or `internalBuildState` had finished processing while the other was still `PROCESSING`.
+- Fix `app-store-connect publish` and `app-store-connect builds submit-to-testflight` continuing with TestFlight submission too early, when only one of the build's external and internal TestFlight states had finished processing.
+- Do not wait for the build's TestFlight states in `app-store-connect builds submit-to-app-store`, and in `app-store-connect publish` when the build is not submitted to TestFlight or added to beta groups. App Store submission only needs the build itself to be processed.
+- Fix `app-store-connect builds submit-to-app-store --cancel-previous-submissions` cancelling the previous submissions before the new build was processed. When waiting for the build failed or timed out, the previous submission was already cancelled and no new one was created.
 
 Version 0.73.4
 -------------
