@@ -60,6 +60,8 @@ def test_from_distinguished_name(distinguished_name, expected_certificate_attrib
         (r"O=A\=B,C=US", "A=B"),
         (r"O=Caf\C3\A9,C=US", "Café"),
         (r"O=Acme\ ,C=US", "Acme "),
+        (r"O=\ Acme\ ,C=US", " Acme "),
+        (r"O=\20Acme\20,C=US", " Acme "),
         ("O=,C=US", ""),
         (",O=Acme, ,C=US,", "Acme"),
     ],
@@ -81,6 +83,8 @@ def test_from_distinguished_name_special_characters(distinguished_name, expected
         "O=#0C0141,C=US",
         r"O=Acme\z,C=US",
         r"O=Acme\C3,C=US",
+        r"O=\00abc,C=US",
+        "O=Acme\x00,C=US",
         "O=Acme\\",
         "X=Acme,C=US",
     ],
@@ -132,6 +136,10 @@ def test_get_distinguished_name(certificate_attributes, expected_distinguished_n
         ("#1 Company", r"O=\#1 Company,C=US"),
         ("A=B", "O=A=B,C=US"),
         ("Café", "O=Café,C=US"),
+        (" Acme ", r"O=\ Acme\ ,C=US"),
+        (" ", r"O=\ ,C=US"),
+        ("  ", r"O=\ \ ,C=US"),
+        (r"Acme\ ", r"O=Acme\\\ ,C=US"),
         ("", "O=,C=US"),
     ],
 )
@@ -140,3 +148,29 @@ def test_get_distinguished_name_special_characters(organization, expected_distin
     distinguished_name = certificate_attributes.get_distinguished_name()
     assert distinguished_name == expected_distinguished_name
     assert CertificateAttributes.from_distinguished_name(distinguished_name) == certificate_attributes
+
+
+@pytest.mark.parametrize(
+    "raw_value, expected_value",
+    [
+        ("Acme, Inc.", "Acme, Inc."),
+        ('"Acme, Inc."', "Acme, Inc."),
+        (r"Acme\, Inc.", "Acme, Inc."),
+        (r'"Acme \"A, B\" Inc."', 'Acme "A, B" Inc.'),
+        (r'"Acme" Inc.', '"Acme" Inc.'),
+        ('"Acme, Inc.', '"Acme, Inc.'),
+        (r"C:\Users\Acme", r"C:\Users\Acme"),
+        (r"Caf\C3\A9", "Café"),
+        (r"Acme\C3", r"Acme\C3"),
+        (r"\ Acme\ ", " Acme "),
+        ("", ""),
+    ],
+)
+def test_parse_attribute_value(raw_value, expected_value):
+    assert CertificateAttributes.parse_attribute_value(raw_value) == expected_value
+
+
+@pytest.mark.parametrize("raw_value", [r"\00abc", r'"\00abc"', "abc\x00"])
+def test_parse_attribute_value_rejects_nul(raw_value):
+    with pytest.raises(ValueError):
+        CertificateAttributes.parse_attribute_value(raw_value)

@@ -12,6 +12,8 @@ from typing import Tuple
 # String representation of distinguished names is defined in RFC 4514. Quoted values
 # are from the older RFC 1779, but "keytool" and other tools still support them.
 _ESCAPE_SEQUENCE = r'\\(?:[ "#+,;<=>\\]|[0-9a-fA-F]{2})'
+_QUOTED_VALUE_PATTERN = re.compile(rf'^"(?P<quoted_value>(?:{_ESCAPE_SEQUENCE}|[^"\\])*)"\Z')
+_VALID_ESCAPE_PATTERN = re.compile(r"(?P<hex_pairs>(?:\\[0-9a-fA-F]{2})+)|\\(?P<character>[ \"#+,;<=>\\])")
 _COMPONENT_PATTERN = re.compile(
     rf"""
     \s*
@@ -70,17 +72,55 @@ class CertificateAttributes:
             yield match["name"], cls._unescape_value(value)
 
     @classmethod
+    def parse_attribute_value(cls, value: str) -> str:
+        """
+        Parse an individual issuer attribute value the same way keytool does:
+        unquote a value that is fully wrapped in quotes and unescape valid
+        backslash escapes, treating everything else as plain text.
+        """
+        quoted_match = _QUOTED_VALUE_PATTERN.match(value)
+        if quoted_match is not None:
+            return cls._unescape_value(quoted_match["quoted_value"])
+
+        def unescape(match: re.Match) -> str:
+            if match["hex_pairs"]:
+                try:
+                    decoded = bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
+                except UnicodeDecodeError:
+                    return match.group(0)
+                if "\x00" in decoded:
+                    raise ValueError("Certificate attribute value cannot contain NUL byte")
+                return decoded
+            return match["character"]
+
+        unescaped = _VALID_ESCAPE_PATTERN.sub(unescape, value)
+        if "\x00" in unescaped:
+            raise ValueError("Certificate attribute value cannot contain NUL byte")
+        return unescaped
+
+    @classmethod
     def _escape_value(cls, value: str) -> str:
-        return re.sub(r'(["#+,;<>\\])', r"\\\1", value)
+        escaped = re.sub(r'(["#+,;<>\\])', r"\\\1", value)
+        if value.startswith(" "):
+            escaped = f"\\{escaped}"
+        if len(value) > 1 and value.endswith(" "):
+            escaped = f"{escaped[:-1]}\\ "
+        return escaped
 
     @classmethod
     def _unescape_value(cls, value: str) -> str:
         def unescape(match: re.Match) -> str:
             if match["hex_pairs"]:
-                return bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
+                decoded = bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
+                if "\x00" in decoded:
+                    raise ValueError("Certificate attribute value cannot contain NUL byte")
+                return decoded
             return match["character"]
 
-        return re.sub(r"(?P<hex_pairs>(?:\\[0-9a-fA-F]{2})+)|\\(?P<character>.)", unescape, value)
+        unescaped = re.sub(r"(?P<hex_pairs>(?:\\[0-9a-fA-F]{2})+)|\\(?P<character>.)", unescape, value)
+        if "\x00" in unescaped:
+            raise ValueError("Certificate attribute value cannot contain NUL byte")
+        return unescaped
 
     def is_valid(self) -> bool:
         """

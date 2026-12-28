@@ -127,7 +127,7 @@ class AndroidKeystoreIssuerArgument(cli.Argument):
             "If defined it takes precedence over individually set attributes. "
             f"For example `{Colors.WHITE('CN=corp.example.com,L=Mountain View,C=US')}`. "
             "Commas and other special characters in the values have to be escaped with a backslash, "
-            r"as in `O=Acme\, Inc.`"
+            "as in `" + Colors.WHITE(r"O=Acme\, Inc.") + "`"
         ),
         argparse_kwargs={"required": False},
     )
