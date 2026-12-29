@@ -44,7 +44,7 @@ class LogHandlers:
     @classmethod
     def configure_file_handler(cls) -> logging.FileHandler:
         file_formatter = logging.Formatter(cls.file_fmt, "%H:%M:%S %d-%m-%Y")
-        cls._file_handler = logging.FileHandler(get_log_path())
+        cls._file_handler = logging.FileHandler(get_log_path(), encoding="utf-8")
         cls._file_handler.setLevel(logging.DEBUG)
         cls._file_handler.setFormatter(file_formatter)
         return cls._file_handler

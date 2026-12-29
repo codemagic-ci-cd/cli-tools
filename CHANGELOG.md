@@ -16,6 +16,9 @@ Version 0.73.5
 - Fix `app-store-connect publish` dropping `whats_new` of `--app-store-version-localizations` from App Store submission when the package is published together with the first release for another platform. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
 - Fix `app-store-connect publish` repeating App Store version localization and beta test info updates when multiple packages are published together. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
 - Fix `xcode-project detect-bundle-id` failing with `Unable to obtain Bundle ID` when `xcodebuild` is not available and `PRODUCT_BUNDLE_IDENTIFIER` is defined only at the project level in `project.pbxproj`. [PR #524](https://github.com/codemagic-ci-cd/cli-tools/pull/524)
+- Fix `xcode-project` actions (`build-ipa`, `run-tests`, etc.) failing with `UnicodeDecodeError` when `xcodebuild` output splits a multi-byte UTF-8 character across buffer reads or contains invalid UTF-8 bytes. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
+- Print characters that cannot be represented in the encoding of the standard output as `?` instead of failing when streaming `xcodebuild` output. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
+- Write the `codemagic` log file as UTF-8 regardless of the locale. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
 
 **Docs**
 - Describe how to use special characters in option `--distinguished-name` of `android-keystore create`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
