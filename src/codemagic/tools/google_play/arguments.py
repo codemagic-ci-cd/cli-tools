@@ -309,6 +309,29 @@ class ReleaseArgument(cli.Argument):
             "action": "store_true",
         },
     )
+    CANCEL_IN_REVIEW = cli.ArgumentProperties(
+        key="cancel_in_review",
+        flags=("--cancel-in-review",),
+        type=bool,
+        description=(
+            "Cancel any changes currently in review and submit the edit together with them. "
+            "By default, the commit fails if changes are already in review"
+        ),
+        argparse_kwargs={
+            "required": False,
+            "action": "store_true",
+        },
+    )
+    ERROR_IF_IN_REVIEW = cli.ArgumentProperties(
+        key="error_if_in_review",
+        flags=("--error-if-in-review",),
+        type=bool,
+        description=("Fail the commit if changes are already in review instead of cancelling the review in progress"),
+        argparse_kwargs={
+            "required": False,
+            "action": "store_true",
+        },
+    )
     VERSION_CODES = cli.ArgumentProperties(
         key="version_codes",
         flags=("--version-code", "-c"),

@@ -9,6 +9,7 @@ from codemagic.cli import Colors
 from codemagic.google import GoogleError
 from codemagic.google.resources.google_play import AppEdit
 from codemagic.google.resources.google_play import Bundle
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.resources.google_play import LocalizedText
 from codemagic.models.application_package import AabPackage
 from codemagic.tools.google_play.action_groups.google_play_action_groups import GooglePlayActionGroups
@@ -56,17 +57,21 @@ class BundlesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
     @cli.action(
         "upload",
         BundlesArgument.BUNDLE_PATH,
+        ReleaseArgument.CHANGES_NOT_SENT_FOR_REVIEW,
+        ReleaseArgument.CANCEL_IN_REVIEW,
         action_group=GooglePlayActionGroups.BUNDLES,
     )
     def upload_bundle(
         self,
         bundle_path: Path,
+        changes_not_sent_for_review: Optional[bool] = None,
+        cancel_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         aab_package: Optional[AabPackage] = None,
         should_print: bool = True,
     ) -> Bundle:
         """
-        Upload App Bundle at given path to Google Play
+        Upload App Bundle at given path to Google Play and commit the app edit right away
         """
         if aab_package is None:
             try:
@@ -78,8 +83,19 @@ class BundlesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         self.logger.info(aab_package.get_text_summary())
 
         package_name = aab_package.get_package_name()
+        changes_in_review_behavior = (
+            ChangesInReviewBehavior.CANCEL_IN_REVIEW_AND_SUBMIT
+            if cancel_in_review
+            else ChangesInReviewBehavior.ERROR_IF_IN_REVIEW
+        )
         try:
-            with self.using_app_edit(package_name, edit) as edit:
+            with self.using_app_edit(
+                package_name,
+                edit,
+                commit=True,
+                changes_not_sent_for_review=changes_not_sent_for_review,
+                changes_in_review_behavior=changes_in_review_behavior,
+            ) as edit:
                 bundle = self.client.bundles.upload(
                     package_name,
                     edit.id,
@@ -104,6 +120,7 @@ class BundlesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         ReleaseArgument.SUBMIT_AS_DRAFT,
         ReleaseArgument.RELEASE_NOTES,
         ReleaseArgument.CHANGES_NOT_SENT_FOR_REVIEW,
+        ReleaseArgument.ERROR_IF_IN_REVIEW,
         action_group=GooglePlayActionGroups.BUNDLES,
     )
     def publish_bundle(
@@ -116,6 +133,7 @@ class BundlesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         submit_as_draft: Optional[bool] = None,
         release_notes: Optional[Union[ReleaseNotesArgument, List[LocalizedText]]] = None,
         changes_not_sent_for_review: Optional[bool] = None,
+        error_if_in_review: bool = False,
         should_print: bool = True,
     ):
         """
@@ -147,6 +165,7 @@ class BundlesActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
                 submit_as_draft=submit_as_draft,
                 release_notes=release_notes,
                 changes_not_sent_for_review=changes_not_sent_for_review,
+                error_if_in_review=error_if_in_review,
                 edit=edit,
                 should_print=should_print,
             )

@@ -12,6 +12,7 @@ from codemagic import cli
 from codemagic.google import GooglePlayClient
 from codemagic.google.resources import ResourcePrinter
 from codemagic.google.resources.google_play import AppEdit
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 
 from . import action_groups
 from . import actions
@@ -64,17 +65,47 @@ class GooglePlay(
         )
 
     @contextlib.contextmanager
-    def using_app_edit(self, package_name: str, edit: Optional[AppEdit] = None) -> Generator[AppEdit, None, None]:
+    def using_app_edit(
+        self,
+        package_name: str,
+        edit: Optional[AppEdit] = None,
+        commit: bool = False,
+        changes_not_sent_for_review: Optional[bool] = None,
+        changes_in_review_behavior: Optional[ChangesInReviewBehavior] = None,
+    ) -> Generator[AppEdit, None, None]:
         created_edit: Optional[AppEdit] = None
+        exc_raised = False
         try:
             if edit is None:
                 created_edit = self.client.edits.create(package_name=package_name)
                 yield cast(AppEdit, created_edit)
+                if commit:
+                    self.client.edits.commit(
+                        created_edit,
+                        package_name=package_name,
+                        changes_not_sent_for_review=changes_not_sent_for_review,
+                        changes_in_review_behavior=changes_in_review_behavior,
+                    )
+                    created_edit = None  # Committed edit is closed and cannot be deleted
             else:
                 yield edit
+        except BaseException:
+            exc_raised = True
+            raise
         finally:
             if created_edit is not None:
-                self.client.edits.delete(created_edit, package_name=package_name)
+                try:
+                    self.client.edits.delete(created_edit, package_name=package_name)
+                except Exception as delete_error:
+                    if exc_raised:
+                        self.logger.warning(
+                            "Failed to delete app edit %s for %r: %s",
+                            created_edit.id,
+                            package_name,
+                            delete_error,
+                        )
+                    else:
+                        raise
 
 
 if __name__ == "__main__":

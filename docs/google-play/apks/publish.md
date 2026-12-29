@@ -13,6 +13,7 @@ google-play apks publish [-h] [--log-stream STREAM] [--no-color] [--version] [-s
     [--in-app-update-priority IN_APP_UPDATE_PRIORITY]
     [--release-notes RELEASE_NOTES]
     [--changes-not-sent-for-review]
+    [--error-if-in-review]
     [--proguard-mapping PROGUARD_MAPPING_PATH]
     [--main-expansion-file MAIN_EXPANSION_FILE_PATH]
     [--patch-expansion-file PATCH_EXPANSION_FILE_PATH]
@@ -48,6 +49,10 @@ Localised release notes as a JSON encoded list to let users know what's in your 
 
 
 Do not send changes for review. Indicates that the changes in this edit will not be reviewed until they are explicitly sent for review from the Google Play Console UI
+##### `--error-if-in-review`
+
+
+Fail the commit if changes are already in review instead of cancelling the review in progress
 ##### `--proguard-mapping=PROGUARD_MAPPING_PATH`
 
 

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from typing import Any
+from typing import Dict
 from typing import Final
 from typing import Optional
 from typing import Union
 from typing import cast
 
 from codemagic.google.resources.google_play import AppEdit
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.services.resource_service import ResourceService
 
 if TYPE_CHECKING:
@@ -51,6 +54,7 @@ class EditsService(ResourceService[AppEdit, "android_publisher_resources.Android
         edit: Union[AppEdit, str],
         package_name: str,
         changes_not_sent_for_review: Optional[bool] = None,
+        changes_in_review_behavior: Optional[ChangesInReviewBehavior] = None,
     ) -> AppEdit:
         """
         https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
@@ -58,9 +62,11 @@ class EditsService(ResourceService[AppEdit, "android_publisher_resources.Android
         edit_id = self._resolve_id(edit)
         self._logger.debug("Commit edit %s for %r", edit_id, package_name)
 
-        request_kwargs = {}
+        request_kwargs: Dict[str, Any] = {}
         if changes_not_sent_for_review is not None:
             request_kwargs["changesNotSentForReview"] = changes_not_sent_for_review
+        if changes_in_review_behavior is not None:
+            request_kwargs["changesInReviewBehavior"] = changes_in_review_behavior.value
 
         commit_request: android_publisher_resources.AppEditHttpRequest = self._edits.commit(
             packageName=package_name,
