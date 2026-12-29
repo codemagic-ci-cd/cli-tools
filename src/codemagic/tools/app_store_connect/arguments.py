@@ -232,7 +232,7 @@ class Types:
                 "copyright": "2008 Acme Inc.",
                 "version_string": "1.0.8",
                 "release_type": "SCHEDULED",
-                "earliest_release_date": "2021-11-10T14:00:00+00:00",
+                "earliest_release_date": "2100-11-10T14:00:00+00:00",
             },
         )
 
@@ -612,7 +612,7 @@ class AppStoreVersionArgument(cli.Argument):
             f"Specify earliest return date for scheduled release type "
             f"(see `{Colors.BRIGHT_BLUE('--release-type')}` configuration option). "
             f"Timezone aware ISO8601 timestamp with hour precision, "
-            f'for example "{Colors.WHITE("2021-11-10T14:00:00+00:00")}".'
+            f'for example "{Colors.WHITE("2100-11-10T14:00:00+00:00")}".'
         ),
         argparse_kwargs={"required": False},
     )
