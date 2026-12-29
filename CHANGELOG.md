@@ -2,21 +2,39 @@ Version 0.73.5
 -------------
 
 **Bugfixes**
-- Fix `google-play` actions `apks upload`, `bundles upload`, `deobfuscation-files upload`, `expansion-files upload` and `expansion-files reference` reporting success without saving the changes to Google Play. The app edit that these actions create is now committed instead of being deleted.
+- Fix `xcode-project run-tests`, `xcode-project junit-test-results` and `xcode-project test-summary` leaving out Swift Testing tests that are declared outside of a suite, such as free `@Test` functions. Failures of those tests were missing from the printed summary and from the JUnit test report. They are now reported in a test suite named after the test bundle. [PR #522](https://github.com/codemagic-ci-cd/cli-tools/pull/522)
+- Fix `app-store-connect publish` and `app-store-connect builds submit-to-testflight` continuing with TestFlight submission too early, when only one of the build's external and internal TestFlight states had finished processing. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
+- Do not wait for the build's TestFlight states in `app-store-connect builds submit-to-app-store`, and in `app-store-connect publish` when the build is not submitted to TestFlight or added to beta groups. App Store submission only needs the build itself to be processed. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
+- Fix `app-store-connect builds submit-to-app-store --cancel-previous-submissions` cancelling the previous submissions before the new build was processed. When waiting for the build failed or timed out, the previous submission was already cancelled and no new one was created. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
+- Fix `android-keystore create` failing with `Creating keystore failed` when an issuer attribute contains a character that has a special meaning in distinguished names, such as the comma in `--organization "Acme, Inc."`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+- Fix `android-keystore create --distinguished-name` rejecting names with escaped or quoted values, such as `O=Acme\, Inc.` and `O="Acme, Inc."`, and with values that contain `=`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+- The individual issuer options of `android-keystore create` now always set a single attribute, so `--organization "Acme, OU=Dev"` no longer sets both the organization and the organizational unit. Use `--distinguished-name` to set several attributes. In the Python API, `CertificateAttributes` values are taken as plain text, so they must not be escaped by hand. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+- Fix `app-store-connect publish` ignoring `version_string` from `--app-store-version-info` and using the version of the application package for the App Store submission instead. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `app-store-connect publish` and `app-store-connect builds submit-to-app-store` ignoring `earliest_release_date` from `--app-store-version-info`. Valid dates are now sent to Apple. Invalid or past dates in `APP_STORE_CONNECT_APP_STORE_VERSION_INFO` now stop `publish` before upload, even without `--submit-to-app-store`. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Reject non-string values such as `{"version_string": 2.0}` in `--app-store-version-info` and `APP_STORE_CONNECT_APP_STORE_VERSION_INFO` before upload, also when `publish` is run without `--submit-to-app-store`. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `app-store-connect publish` reusing the platform of the previous package for App Store submission when `--app-store-version-info` is used and packages for different platforms are published together. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `app-store-connect publish` dropping `whats_new` of `--app-store-version-localizations` from App Store submission when the package is published together with the first release for another platform. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `app-store-connect publish` repeating App Store version localization and beta test info updates when multiple packages are published together. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `xcode-project detect-bundle-id` failing with `Unable to obtain Bundle ID` when `xcodebuild` is not available and `PRODUCT_BUNDLE_IDENTIFIER` is defined only at the project level in `project.pbxproj`. [PR #524](https://github.com/codemagic-ci-cd/cli-tools/pull/524)
+- Fix `xcode-project` actions (`build-ipa`, `run-tests`, etc.) failing with `UnicodeDecodeError` when `xcodebuild` output splits a multi-byte UTF-8 character across buffer reads or contains invalid UTF-8 bytes. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
+- Print characters that cannot be represented in the encoding of the standard output as `?` instead of failing when streaming `xcodebuild` output. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
+- Write the `codemagic` log file as UTF-8 regardless of the locale. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
 
-**Development**
-- Add keyword argument `commit` to `GooglePlay.using_app_edit`. Python API methods `upload_apk`, `upload_bundle`, `upload_deobfuscation_file`, `upload_expansion_file` and `reference_expansion_file` commit the edit only when they create it. An edit given with argument `edit` is still left for the caller to commit.
+**Docs**
+- Describe how to use special characters in option `--distinguished-name` of `android-keystore create`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
 
 Version 0.73.4
 -------------
 
 **Bugfixes**
-- Fix `xcode-project run-tests` and `xcode-project junit-test-results` failing to save the JUnit test report when test names, messages or output contain characters that are not allowed in XML. Those characters and ANSI escape sequences are now removed from the report.
-- Fix `git-changelog generate --previous-commit` ignoring short commit hashes and tags, which resulted in too many changelog entries.
-- Show a warning in `git-changelog generate` when the `--previous-commit` value cannot be resolved or is not found in the git log.
+- Fix `xcode-project run-tests` and `xcode-project junit-test-results` failing to save the JUnit test report when test names, messages or output contain characters that are not allowed in XML. Those characters and ANSI escape sequences are now removed from the report. [PR #519](https://github.com/codemagic-ci-cd/cli-tools/pull/519)
+- Fix `git-changelog generate --previous-commit` ignoring short commit hashes and tags, which resulted in too many changelog entries. [PR #518](https://github.com/codemagic-ci-cd/cli-tools/pull/518)
+- Show a warning in `git-changelog generate` when the `--previous-commit` value cannot be resolved or is not found in the git log. [PR #518](https://github.com/codemagic-ci-cd/cli-tools/pull/518)
 
 Version 0.73.3
 -------------
+
+This release contains changes from [PR #516](https://github.com/codemagic-ci-cd/cli-tools/pull/516).
 
 **Docs**
 - Rewrite the project README: add the Codemagic logo and badges, recommend installing with `uv`, and add a quick start, a table of all tools and a Python API example that calls App Store Connect API.
@@ -26,17 +44,23 @@ Version 0.73.3
 Version 0.73.2
 -------------
 
+This release contains changes from [PR #515](https://github.com/codemagic-ci-cd/cli-tools/pull/515).
+
 **Bugfixes**
 - Fix `Invalid version` error in `xcode-project run-tests`, `xcode-project test-destinations` and `xcode-project default-test-destination` when a device-specific simulator runtime, such as `iOS-27-2-iPhone19-4`, is installed.
 
 Version 0.73.1
 -------------
 
+This release contains changes from [PR #514](https://github.com/codemagic-ci-cd/cli-tools/pull/514).
+
 **Bugfixes**
 - Do not request another page of Firebase releases once the requested number of releases has been listed. Previously actions `firebase-app-distribution get-latest-build-version` and `firebase-app-distribution releases list` made an unneeded API request, and failed if that request returned an error.
 
 Version 0.73.0
 -------------
+
+This release contains changes from [PR #512](https://github.com/codemagic-ci-cd/cli-tools/pull/512).
 
 **Features**
 - Add option `--include-uploaded-builds` to action `google-play get-latest-build-number`. When it is given, the version codes of all App Bundles and APKs uploaded to Google Play are also checked, including the builds that are not assigned to any track, such as builds that were uploaded but never released. This prevents choosing a build number that Google Play already rejects as used ([#400](https://github.com/codemagic-ci-cd/cli-tools/issues/400)). The option cannot be used together with `--tracks`, and the default behavior is unchanged.
@@ -48,6 +72,8 @@ Version 0.73.0
 Version 0.72.0
 -------------
 
+This release contains changes from [PR #513](https://github.com/codemagic-ci-cd/cli-tools/pull/513).
+
 **Development**
 - Add optional `request_timeout` argument to `AppStoreConnectApiSession`, `AppStoreConnectApiClient` and `codemagic.tools.AppStoreConnect`. It is passed to every App Store Connect API request, including retries, unless the request sets its own `timeout`. Requests have no timeout by default, as before.
 - Add type alias `codemagic.apple.app_store_connect.RequestTimeout`.
@@ -58,25 +84,27 @@ Version 0.71.0
 -------------
 
 **Features**
-- Accept `VISION_OS` as App Store platform value for option `--platform` of `app-store-connect` actions, such as `publish`, `builds list` and `get-latest-testflight-build-number`.
+- Accept `VISION_OS` as App Store platform value for option `--platform` of `app-store-connect` actions, such as `publish`, `builds list` and `get-latest-testflight-build-number`. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
 
 **Bugfixes**
-- Fix `app-store-connect publish` using the wrong build for visionOS `.ipa` files. It looked up the uploaded build on App Store Connect as an iOS build, so when an iOS build with the same version and build number existed, the steps after upload (for example TestFlight beta review submission) ran on that iOS build instead of the visionOS build.
-- Fix `app-store-connect publish` passing `--type ios` to `altool` for visionOS `.ipa` files. It now passes `--type visionos` when validating or uploading them.
+- Fix `app-store-connect publish` using the wrong build for visionOS `.ipa` files. It looked up the uploaded build on App Store Connect as an iOS build, so when an iOS build with the same version and build number existed, the steps after upload (for example TestFlight beta review submission) ran on that iOS build instead of the visionOS build. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
+- Fix `app-store-connect publish` passing `--type ios` to `altool` for visionOS `.ipa` files. It now passes `--type visionos` when validating or uploading them. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
 
 **Development**
-- Add `VISION_OS` to enumeration `codemagic.apple.resources.Platform`.
-- Add method `is_for_visionos()` to `codemagic.models.application_package.Ipa`.
-- Add `VISION_OS` to enumeration `codemagic.models.altool.enums.PlatformType`.
-- Add `Platform` enumeration, exported as `codemagic.cli.Platform`.
-- Add `CliApp.SUPPORTED_PLATFORMS` class attribute for declaring the platforms that a CLI tool supports. All tools in `codemagic.tools` declare it.
-- Add `CliApp.get_description` class method that returns the tool docstring followed by the generated `Platform support:` line. It is used for `--help` output and documentation generation.
+- Add `VISION_OS` to enumeration `codemagic.apple.resources.Platform`. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
+- Add method `is_for_visionos()` to `codemagic.models.application_package.Ipa`. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
+- Add `VISION_OS` to enumeration `codemagic.models.altool.enums.PlatformType`. [PR #510](https://github.com/codemagic-ci-cd/cli-tools/pull/510)
+- Add `Platform` enumeration, exported as `codemagic.cli.Platform`. [PR #506](https://github.com/codemagic-ci-cd/cli-tools/pull/506)
+- Add `CliApp.SUPPORTED_PLATFORMS` class attribute for declaring the platforms that a CLI tool supports. All tools in `codemagic.tools` declare it. [PR #506](https://github.com/codemagic-ci-cd/cli-tools/pull/506)
+- Add `CliApp.get_description` class method that returns the tool docstring followed by the generated `Platform support:` line. It is used for `--help` output and documentation generation. [PR #506](https://github.com/codemagic-ci-cd/cli-tools/pull/506)
 
 **Docs**
-- Show the supported platforms of every CLI tool in its `--help` output and in the generated documentation ([#133](https://github.com/codemagic-ci-cd/cli-tools/issues/133)).
+- Show the supported platforms of every CLI tool in its `--help` output and in the generated documentation ([#133](https://github.com/codemagic-ci-cd/cli-tools/issues/133)). [PR #506](https://github.com/codemagic-ci-cd/cli-tools/pull/506)
 
 Version 0.70.2
 -------------
+
+This release contains changes from [PR #508](https://github.com/codemagic-ci-cd/cli-tools/pull/508).
 
 **Bugfixes**
 - Do not fail to load provisioning profiles from App Store Connect API that have no `profileContent` attribute. Apple omits it for some old expired profiles, which crashed for example `app-store-connect bundle-ids profiles` with `TypeError`.
@@ -91,11 +119,15 @@ Version 0.70.2
 Version 0.70.1
 -------------
 
+This release contains changes from [PR #507](https://github.com/codemagic-ci-cd/cli-tools/pull/507).
+
 **Bugfixes**
 - Fix successful App Store Connect uploads being reported as failed when `altool` also logs an `ERROR:` line, as Xcode 27 does with `Failed to create URL for 'CDUploaderStateInfoResumeFilePath'`. The `UPLOAD SUCCEEDED` check only looked at the start of the output, so it missed the message on a later line. Affects `app-store-connect publish`.
 
 Version 0.70.0
 -------------
+
+This release contains changes from [PR #505](https://github.com/codemagic-ci-cd/cli-tools/pull/505).
 
 This release drops support for parsing XcResult bundles with `xcresulttool` from Xcode versions older than 16.0. Some of the changes to **Python API are backwards incompatible**.
 
@@ -110,6 +142,8 @@ Xcode 16.0 or newer is required to convert XcResult bundles to JUnit test report
 Version 0.69.1
 -------------
 
+This release contains changes from [PR #503](https://github.com/codemagic-ci-cd/cli-tools/pull/503).
+
 **Bugfixes**
 - Support `Expected Failure` and `Skip Message` test node types for XCTest results which were added in `xcresulttool` test-results schema 0.2.0 (default on Xcode 27). Fixes actions
   - `xcode-project run-tests`,
@@ -121,11 +155,15 @@ Version 0.69.1
 Version 0.69.0
 -------------
 
+This release contains changes from [PR #501](https://github.com/codemagic-ci-cd/cli-tools/pull/501).
+
 **Bugfixes**
 - Fix `firebase-app-distribution` actions `get-latest-build-version` and `releases list`. The Firebase App Distribution API changed `orderBy` query parameter validation and rejects the previously tolerated `createTimeDesc`, requiring the documented space-separated grammar `createTime desc` instead.
 
 Version 0.68.0
 -------------
+
+This release contains changes from [PR #498](https://github.com/codemagic-ci-cd/cli-tools/pull/498).
 
 **Features**
 - Restore support for certificate type `DEVELOPER_ID_APPLICATION_G2` in `codemagic.apple.resources.CertificateType`. Apple [documents it as a valid certificate type](https://developer.apple.com/documentation/appstoreconnectapi/certificatetype) again after it had been temporarily deprecated in [version 0.59.0](https://github.com/codemagic-ci-cd/cli-tools/releases/tag/v0.59.0). This re-enables `app-store-connect certificates create` and `app-store-connect certificates list` invoked with `--type=DEVELOPER_ID_APPLICATION_G2`, as well as macOS direct distribution signing flows invoked with `--profile-type=MAC_APP_DIRECT` or `--profile-type=MAC_CATALYST_APP_DIRECT`.
@@ -137,6 +175,8 @@ Version 0.68.0
 Version 0.67.0
 -------------
 
+This release contains changes from [PR #497](https://github.com/codemagic-ci-cd/cli-tools/pull/497).
+
 **Features**
 - Add `--all-versions` flag to `app-store-connect get-latest-build-number`, `get-latest-app-store-build-number`, and `get-latest-testflight-build-number`. When set, scans across every version and returns the globally highest build number found, instead of returning the build of the highest version. Useful for hot-fix flows where a lower marketing version may carry a higher build number. Resolves [issue #320](https://github.com/codemagic-ci-cd/cli-tools/issues/320).
 
@@ -147,6 +187,8 @@ Version 0.67.0
 
 Version 0.66.0
 -------------
+
+This release contains changes from [PR #496](https://github.com/codemagic-ci-cd/cli-tools/pull/496).
 
 **Features**
 - Add `--version-string` argument to `app-store-connect get-latest-build-number` to pin the build number lookup to a specific version string across both App Store and TestFlight. Resolves part of [issue #320](https://github.com/codemagic-ci-cd/cli-tools/issues/320).
@@ -161,6 +203,8 @@ Version 0.66.0
 
 Version 0.65.0
 -------------
+
+This release contains changes from [PR #495](https://github.com/codemagic-ci-cd/cli-tools/pull/495).
 
 **Features**
 - Add 11 new App Store Connect locales from [Apple's March 2026 expansion](https://developer.apple.com/news/?id=97t4mt64): Bangla (`bn-BD`), Gujarati (`gu-IN`), Kannada (`kn-IN`), Malayalam (`ml-IN`), Marathi (`mr-IN`), Odia (`or-IN`), Punjabi (`pa-IN`), Slovenian (`sl-SI`), Tamil (`ta-IN`), Telugu (`te-IN`), Urdu (`ur-PK`). Total supported locales: 50.

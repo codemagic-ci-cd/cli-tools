@@ -120,17 +120,17 @@ class PbxProject(RunningCliAppMixin, StringConverterMixin):
         build_configurations_list_ids = (target["buildConfigurationList"], self._project["buildConfigurationList"])
         all_build_configurations = map(self._get_build_configurations, build_configurations_list_ids)
         build_configurations = (config for config in chain(*all_build_configurations) if config["name"] == config_name)
-        build_configuration: Dict[str, Any] = next(build_configurations, {})
-        build_settings = build_configuration.get("buildSettings", {})
-        try:
-            value = build_settings[variable]
-            self.logger.debug(f"Resolved {variable} for {target['name']} [{config_name}]: {value}")
-        except KeyError:
-            self.logger.warning(
-                f"Unable to resolve {variable} for {target['name']} [{config_name}]: variable not found",
-            )
-            value = None
-        return value
+        for build_configuration in build_configurations:
+            build_settings = build_configuration.get("buildSettings", {})
+            if variable in build_settings:
+                value = build_settings[variable]
+                self.logger.debug(f"Resolved {variable} for {target['name']} [{config_name}]: {value}")
+                return value
+
+        self.logger.warning(
+            f"Unable to resolve {variable} for {target['name']} [{config_name}]: variable not found",
+        )
+        return None
 
     def get_bundle_id(self, target_name: str, config_name: str) -> str:
         target = self.get_target(target_name)

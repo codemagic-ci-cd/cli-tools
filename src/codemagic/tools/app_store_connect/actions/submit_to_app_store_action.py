@@ -4,6 +4,7 @@ import re
 import shlex
 import time
 from abc import ABCMeta
+from dataclasses import replace
 from datetime import datetime
 from typing import Dict
 from typing import Iterator
@@ -185,11 +186,12 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         except AppStoreConnectApiError as api_error:
             raise AppStoreConnectError(str(api_error)) from api_error
 
+        if max_processing_minutes:
+            build = self.wait_until_build_is_processed(build, max_processing_minutes, wait_for_beta_details=False)
+
+        # Cancel only after the build is processed. Otherwise a failed wait would leave the app without any submissions.
         if cancel_previous_submissions:
             self._cancel_previous_submissions(application_id=app.id, platform=app_store_version_info.platform)
-
-        if max_processing_minutes:
-            build = self.wait_until_build_is_processed(build, max_processing_minutes)
 
         if app_store_version_info.version_string is None:
             self.logger.info("\nVersion string is not specified. Obtain it from build's pre-release version...")
@@ -418,9 +420,9 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         if app_store_version_info_argument is None:
             app_store_version_info = AppStoreVersionInfo(platform=platform)
         elif isinstance(app_store_version_info_argument, Types.AppStoreVersionInfoArgument):
-            app_store_version_info = app_store_version_info_argument.value
+            app_store_version_info = replace(app_store_version_info_argument.value)
         else:
-            app_store_version_info = app_store_version_info_argument
+            app_store_version_info = replace(app_store_version_info_argument)
 
         if platform is not AppStoreVersionArgument.PLATFORM.get_default():
             # Platform has a default value when invoked from CLI,
@@ -452,9 +454,10 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         whats_new: Optional[Union[str, Types.WhatsNewArgument]] = None,
     ) -> List[AppStoreVersionLocalizationInfo]:
         if isinstance(app_store_version_localizations, Types.AppStoreVersionLocalizationInfoArgument):
-            app_store_version_localization_infos = app_store_version_localizations.value
+            given_localization_infos = app_store_version_localizations.value
         else:
-            app_store_version_localization_infos = app_store_version_localizations or []
+            given_localization_infos = app_store_version_localizations or []
+        app_store_version_localization_infos = [replace(info) for info in given_localization_infos]
 
         app_store_version_localization_info = AppStoreVersionLocalizationInfo(
             description=description,

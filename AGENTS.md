@@ -31,6 +31,11 @@ Each user-facing PR bumps the version and records the change:
 - `__version__` in `src/codemagic/__version__.py`, using the `X.Y.Z.dev` form. The release pipeline in `codemagic.yaml` rewrites it.
 - The `codemagic-cli-tools` version in `uv.lock` (`uv lock`).
 - A new entry at the top of `CHANGELOG.md` in the existing `Version X.Y.Z` / `-------------` format, with `**Features**`, `**Bugfixes**`, `**Docs**` and `**Development**` sections. Mark breaking Python API changes as `**Breaking**`. The release workflow uses the top entry as the GitHub release notes.
+- Every `CHANGELOG.md` entry references the PR it came from, as `[PR #N](https://github.com/codemagic-ci-cd/cli-tools/pull/N)`:
+  - If the whole version comes from a single PR, start the version with `This release contains changes from [PR #N](...).`
+  - If it combines changes from multiple PRs, end each changelog line with its own PR reference.
+  - When adding to a version that has a single-PR opening sentence, remove the sentence and move the references to the ends of the lines.
+  - If the PR number isn't known yet, add the reference once the PR has been opened.
 
 ## Architecture
 
