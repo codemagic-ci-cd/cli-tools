@@ -613,6 +613,7 @@ class AbstractBaseAction(
         build: Build,
         max_processing_minutes: int,
         retry_wait_seconds: int = 30,
+        wait_for_beta_details: bool = True,
     ) -> Build:
         from .action_groups import BuildsActionGroup
 

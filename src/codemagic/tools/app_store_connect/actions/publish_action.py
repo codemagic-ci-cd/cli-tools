@@ -436,7 +436,11 @@ class PublishAction(AbstractBaseAction, metaclass=ABCMeta):
             )
 
         if testflight_options or app_store_options or beta_group_options:
-            self.wait_until_build_is_processed(build, max_build_processing_wait)
+            self.wait_until_build_is_processed(
+                build,
+                max_build_processing_wait,
+                wait_for_beta_details=bool(testflight_options or beta_group_options),
+            )
 
         if beta_group_options:
             self.add_build_to_beta_groups(
@@ -453,7 +457,8 @@ class PublishAction(AbstractBaseAction, metaclass=ABCMeta):
             )
 
         if app_store_options:
-            if not app_store_options.version_string:
+            version_info = app_store_options.app_store_version_info
+            if not app_store_options.version_string and not (version_info and version_info.version_string):
                 app_store_options = dataclasses.replace(
                     app_store_options,
                     version_string=application_package.version,
