@@ -1,5 +1,7 @@
 from datetime import datetime
 from datetime import timezone
+from typing import Any
+from typing import Dict
 from typing import List
 from unittest import mock
 
@@ -131,6 +133,166 @@ def test_converter(mock_datetime, expected_properties):
         time=3.0,
         error=Error(message="banaanUITests.swift:40: failed - Bad UI", type="Failure"),
     )
+
+
+@pytest.fixture
+def tests_outside_suites() -> List[Dict[str, Any]]:
+    """
+    Swift Testing `@Test` functions that are not declared in a suite
+    """
+    return [
+        {
+            "duration": "0,25s",
+            "name": "freeFunctionPasses()",
+            "nodeIdentifier": "freeFunctionPasses()",
+            "nodeType": "Test Case",
+            "result": "Passed",
+        },
+        {
+            "children": [
+                {
+                    "name": "FreeTests.swift:8: Expectation failed: 1 == 2",
+                    "nodeType": "Failure Message",
+                    "result": "Failed",
+                },
+            ],
+            "duration": "0,5s",
+            "name": "Custom display name",
+            "nodeIdentifier": "freeFunctionFails()",
+            "nodeType": "Test Case",
+            "result": "Failed",
+        },
+        {
+            "children": [
+                {
+                    "name": "Test skipped - Not ready yet",
+                    "nodeType": "Skip Message",
+                },
+            ],
+            "name": "freeFunctionSkipped()",
+            "nodeIdentifier": "freeFunctionSkipped()",
+            "nodeType": "Test Case",
+            "result": "Skipped",
+        },
+    ]
+
+
+@pytest.mark.parametrize("bundle_index", (0, 1))
+def test_tests_outside_suites(bundle_index, test_results_tests_dict, tests_outside_suites):
+    suites_without_free_tests = XcResultConverter(...).convert().test_suites
+
+    test_bundle = test_results_tests_dict["testNodes"][0]["children"][bundle_index]
+    test_bundle["children"].extend(tests_outside_suites)
+    test_suites = XcResultConverter(...).convert()
+
+    assert test_suites.tests == 11
+    assert test_suites.errors == 4
+    assert test_suites.skipped == 2
+    assert test_suites.time == 6.21875
+
+    # Tests that belong to a suite are reported as before and are not repeated in the bundle's test suite
+    bundle_test_suite = test_suites.test_suites.pop(bundle_index)
+    assert test_suites.test_suites == suites_without_free_tests
+
+    bundle_name = test_bundle["name"]
+    assert bundle_test_suite.name == f"{bundle_name} [iOS 18.0 iPhone SE (3rd generation)]"
+    assert bundle_test_suite.package == bundle_name
+    assert bundle_test_suite.tests == 3
+    assert bundle_test_suite.errors == 1
+    assert bundle_test_suite.skipped == 1
+    assert bundle_test_suite.time == 0.75
+    assert Property(name="title", value=bundle_name) in bundle_test_suite.properties
+    assert bundle_test_suite.testcases == [
+        TestCase(
+            classname=bundle_name,
+            name="freeFunctionPasses()",
+            status="Passed",
+            time=0.25,
+        ),
+        TestCase(
+            classname=bundle_name,
+            name="Custom display name",
+            status="Failed",
+            time=0.5,
+            error=Error(message="FreeTests.swift:8: Expectation failed: 1 == 2", type="Failure"),
+        ),
+        TestCase(
+            classname=bundle_name,
+            name="freeFunctionSkipped()",
+            status="Skipped",
+            time=0.0,
+            skipped=Skipped(message="Test skipped - Not ready yet"),
+        ),
+    ]
+
+
+def _get_passed_test_case_node(node_identifier: str) -> Dict[str, Any]:
+    return {
+        "name": node_identifier.split("/")[-1],
+        "nodeIdentifier": node_identifier,
+        "nodeType": "Test Case",
+        "result": "Passed",
+    }
+
+
+def _get_test_suite_node(name: str, *children: Dict[str, Any]) -> Dict[str, Any]:
+    return {"children": list(children), "name": name, "nodeType": "Test Suite", "result": "Passed"}
+
+
+@pytest.mark.parametrize(
+    ("test_suite_node", "expected_testcases"),
+    (
+        pytest.param(
+            _get_test_suite_node("banaanTests", _get_passed_test_case_node("banaanTests/testInSuite()")),
+            [("banaanTests", "testInSuite()")],
+            id="suite with the same name as the bundle",
+        ),
+        pytest.param(
+            _get_test_suite_node(
+                "OuterSuite",
+                _get_passed_test_case_node("OuterSuite/testInOuterSuite()"),
+                _get_test_suite_node(
+                    "NestedSuite",
+                    _get_passed_test_case_node("OuterSuite/NestedSuite/testInNestedSuite()"),
+                ),
+            ),
+            [("OuterSuite", "testInOuterSuite()"), ("OuterSuite", "testInNestedSuite()")],
+            id="nested suite",
+        ),
+    ),
+)
+def test_tests_outside_suites_next_to_suite(
+    test_suite_node,
+    expected_testcases,
+    test_results_tests_dict,
+    tests_outside_suites,
+):
+    test_plan = test_results_tests_dict["testNodes"][0]
+    test_plan["children"] = [{**test_plan["children"][0], "children": [test_suite_node, *tests_outside_suites]}]
+
+    bundle_test_suite, test_suite = XcResultConverter(...).convert().test_suites
+
+    assert bundle_test_suite.package == "banaanTests"
+    assert [(tc.classname, tc.name) for tc in bundle_test_suite.testcases] == [
+        ("banaanTests", "freeFunctionPasses()"),
+        ("banaanTests", "Custom display name"),
+        ("banaanTests", "freeFunctionSkipped()"),
+    ]
+    assert test_suite.package == test_suite_node["name"]
+    assert [(tc.classname, tc.name) for tc in test_suite.testcases] == expected_testcases
+
+
+def test_bundle_with_only_tests_outside_suites(test_results_tests_dict, tests_outside_suites):
+    test_plan = test_results_tests_dict["testNodes"][0]
+    test_plan["children"] = [{**test_plan["children"][0], "children": tests_outside_suites}]
+
+    test_suites = XcResultConverter(...).convert()
+
+    assert len(test_suites.test_suites) == 1
+    assert test_suites.tests == 3
+    assert test_suites.errors == 1
+    assert test_suites.skipped == 1
+    assert test_suites.has_failed_tests()
 
 
 @pytest.mark.parametrize(

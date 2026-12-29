@@ -436,7 +436,11 @@ class PublishAction(AbstractBaseAction, metaclass=ABCMeta):
             )
 
         if testflight_options or app_store_options or beta_group_options:
-            self.wait_until_build_is_processed(build, max_build_processing_wait)
+            self.wait_until_build_is_processed(
+                build,
+                max_build_processing_wait,
+                wait_for_beta_details=bool(testflight_options or beta_group_options),
+            )
 
         if beta_group_options:
             self.add_build_to_beta_groups(

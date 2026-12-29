@@ -186,11 +186,12 @@ class SubmitToAppStoreAction(AbstractBaseAction, metaclass=ABCMeta):
         except AppStoreConnectApiError as api_error:
             raise AppStoreConnectError(str(api_error)) from api_error
 
+        if max_processing_minutes:
+            build = self.wait_until_build_is_processed(build, max_processing_minutes, wait_for_beta_details=False)
+
+        # Cancel only after the build is processed. Otherwise a failed wait would leave the app without any submissions.
         if cancel_previous_submissions:
             self._cancel_previous_submissions(application_id=app.id, platform=app_store_version_info.platform)
-
-        if max_processing_minutes:
-            build = self.wait_until_build_is_processed(build, max_processing_minutes)
 
         if app_store_version_info.version_string is None:
             self.logger.info("\nVersion string is not specified. Obtain it from build's pre-release version...")
