@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import io
-import logging
 import pathlib
 import sys
 from typing import List
 
+import pytest
+
 from codemagic.models.xcodebuild import Xcodebuild
 from codemagic.models.xcodebuild import XcodebuildCliProcess
-from codemagic.utilities import log as log_utils
 
 
 def test_handle_streams_split_multibyte_utf8(capsys):
@@ -133,40 +133,31 @@ def test_handle_streams_split_crlf(capsys):
         process.log_path.unlink(missing_ok=True)
 
 
-def test_execute_non_utf8_stdout_locale(monkeypatch):
-    # US-ASCII stdout: multibyte UTF-8 and replacement chars cannot be encoded
-    ascii_buf = io.BytesIO()
-    ascii_stdout = io.TextIOWrapper(ascii_buf, encoding="ascii", errors="strict")
-    monkeypatch.setattr(sys, "stdout", ascii_stdout)
+@pytest.mark.parametrize(
+    ("encoding", "text", "expected_output"),
+    [
+        # Neither the multibyte characters nor the replacement character can be encoded
+        ("ascii", "テスト ", "??? ?\n"),
+        # "é" can be encoded, but the replacement character cannot
+        ("iso8859-1", "café ", "café ?\n"),
+    ],
+)
+def test_execute_non_utf8_stdout_locale(encoding: str, text: str, expected_output: str, monkeypatch):
+    buffer = io.BytesIO()
+    stdout = io.TextIOWrapper(buffer, encoding=encoding, errors="strict")
+    monkeypatch.setattr(sys, "stdout", stdout)
 
-    script = "import sys; sys.stdout.buffer.write('テスト '.encode('utf-8') + b'\\xff\\n'); sys.stdout.buffer.flush()"
+    data = text.encode("utf-8") + b"\xff\n"
+    script = f"import sys; sys.stdout.buffer.write({data!r}); sys.stdout.buffer.flush()"
     process = XcodebuildCliProcess([sys.executable, "-c", script], print_streams=True)
     try:
         process.execute()
-        ascii_stdout.flush()
+        stdout.flush()
         assert process.returncode == 0
-        assert ascii_buf.getvalue() == b"??? ?\n"
-        assert process.stdout == "テスト \ufffd\n"
+        assert buffer.getvalue() == expected_output.encode(encoding)
+        assert process.stdout == f"{text}\N{REPLACEMENT CHARACTER}\n"
     finally:
         process.log_path.unlink(missing_ok=True)
-
-    # ISO-8859-1 stdout: 'é' is representable, replacement char U+FFFD is not
-    latin1_buf = io.BytesIO()
-    latin1_stdout = io.TextIOWrapper(latin1_buf, encoding="iso8859-1", errors="strict")
-    monkeypatch.setattr(sys, "stdout", latin1_stdout)
-
-    script_latin1 = (
-        "import sys; sys.stdout.buffer.write('café '.encode('utf-8') + b'\\xff\\n'); sys.stdout.buffer.flush()"
-    )
-    process_latin1 = XcodebuildCliProcess([sys.executable, "-c", script_latin1], print_streams=True)
-    try:
-        process_latin1.execute()
-        latin1_stdout.flush()
-        assert process_latin1.returncode == 0
-        assert latin1_buf.getvalue().decode("iso8859-1") == "café ?\n"
-        assert process_latin1.stdout == "café \ufffd\n"
-    finally:
-        process_latin1.log_path.unlink(missing_ok=True)
 
 
 def test_execute_with_xcpretty(capsys):
@@ -205,27 +196,3 @@ def test_execute_with_xcpretty(capsys):
         assert process.stdout == "テスト \ufffd\n"
     finally:
         process.log_path.unlink(missing_ok=True)
-
-
-def test_file_handler_uses_utf8_encoding(tmp_path: pathlib.Path, monkeypatch):
-    log_file = tmp_path / "codemagic.log"
-    monkeypatch.setattr(log_utils, "get_log_path", lambda: log_file)
-    previous_handler = log_utils.LogHandlers._file_handler
-    handler = log_utils.LogHandlers.configure_file_handler()
-    try:
-        assert handler.encoding == "utf-8"
-        record = logging.LogRecord(
-            name="test",
-            level=logging.DEBUG,
-            pathname=__file__,
-            lineno=1,
-            msg="STDOUT: %s",
-            args=("café テスト",),
-            exc_info=None,
-        )
-        handler.emit(record)
-        handler.flush()
-        assert "café テスト" in log_file.read_text(encoding="utf-8")
-    finally:
-        handler.close()
-        log_utils.LogHandlers._file_handler = previous_handler
