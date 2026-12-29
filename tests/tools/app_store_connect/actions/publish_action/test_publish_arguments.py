@@ -164,7 +164,11 @@ def test_publish_action_testflight_with_localization(publishing_namespace_kwargs
         mock_get_packages.assert_called_with(patterns)
         mock_validate.assert_not_called()
         mock_upload.assert_called()
-        mock_wait_until_build_is_processed.assert_called_with(build, Types.MaxBuildProcessingWait.default_value)
+        mock_wait_until_build_is_processed.assert_called_with(
+            build,
+            Types.MaxBuildProcessingWait.default_value,
+            wait_for_beta_details=True,
+        )
         mock_submit_to_testflight.assert_called_with(
             build.id,
             expire_build_submitted_for_review=False,
@@ -233,7 +237,7 @@ def test_publish_action_app_store_submit(publishing_namespace_kwargs):
         mock_get_packages.assert_called_with(patterns)
         mock_validate.assert_not_called()
         mock_upload.assert_called()
-        mock_wait_until_build_is_processed.assert_called_with(build, 5)
+        mock_wait_until_build_is_processed.assert_called_with(build, 5, wait_for_beta_details=False)
         mock_submit_to_testflight.assert_not_called()
         mock_submit_to_app_store.assert_called_with(
             build.id,
@@ -380,7 +384,11 @@ def test_add_build_to_beta_groups(publishing_namespace_kwargs):
         mock_get_packages.assert_called_with(patterns)
         mock_validate.assert_not_called()
         mock_upload.assert_called()
-        mock_wait_until_build_is_processed.assert_called_with(build, Types.MaxBuildProcessingWait.default_value)
+        mock_wait_until_build_is_processed.assert_called_with(
+            build,
+            Types.MaxBuildProcessingWait.default_value,
+            wait_for_beta_details=True,
+        )
         mock_submit_to_testflight.assert_called_with(
             build.id,
             expire_build_submitted_for_review=False,
