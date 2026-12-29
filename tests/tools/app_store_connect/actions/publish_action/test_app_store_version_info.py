@@ -1,6 +1,8 @@
 import dataclasses
 import json
 import pathlib
+from datetime import datetime
+from datetime import timezone
 from typing import Dict
 from typing import List
 from typing import Optional
@@ -81,3 +83,40 @@ def test_package_specific_values_are_not_shared(mock_app_store_connect: AppStore
         AppStoreVersionInfo(platform=Platform.TV_OS, copyright="2008 Acme Inc.", version_string="1.2.3"),
         AppStoreVersionInfo(platform=Platform.IOS, copyright="2008 Acme Inc.", version_string="4.5.6"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("earliest_release_date", "expected_date"),
+    [
+        (None, datetime(2100, 11, 10, 14, tzinfo=timezone.utc)),
+        (datetime(2100, 12, 24, 10, tzinfo=timezone.utc), datetime(2100, 12, 24, 10, tzinfo=timezone.utc)),
+    ],
+)
+def test_earliest_release_date(
+    mock_app_store_connect: AppStoreConnect,
+    earliest_release_date: Optional[datetime],
+    expected_date: datetime,
+):
+    (submitted_info,) = _publish(
+        mock_app_store_connect,
+        [_mock_ipa("1.2.3")],
+        earliest_release_date=earliest_release_date,
+        app_store_version_info=Types.AppStoreVersionInfoArgument(
+            '{"earliest_release_date": "2100-11-10T14:00:00+00:00"}',
+        ),
+    )
+    assert submitted_info.earliest_release_date == expected_date
+
+
+def test_given_version_info_is_not_changed(mock_app_store_connect: AppStoreConnect):
+    version_info = AppStoreVersionInfo(platform=Platform.IOS, copyright="2008 Acme Inc.")
+    original_version_info = dataclasses.replace(version_info)
+
+    _publish(
+        mock_app_store_connect,
+        [_mock_ipa("1.2.3", is_for_tvos=True)],
+        copyright="2100 Acme Inc.",
+        app_store_version_info=version_info,
+    )
+
+    assert version_info == original_version_info
