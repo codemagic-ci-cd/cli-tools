@@ -8,6 +8,7 @@ from codemagic import cli
 from codemagic.cli import Colors
 from codemagic.google import GoogleError
 from codemagic.google.resources.google_play import AppEdit
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.resources.google_play import LocalizedText
 from codemagic.google.resources.google_play import Release
 from codemagic.google.resources.google_play import Status
@@ -159,6 +160,7 @@ class TracksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         ReleaseArgument.STAGED_ROLLOUT_FRACTION,
         ReleaseArgument.SUBMIT_AS_DRAFT,
         ReleaseArgument.RELEASE_NOTES,
+        ReleaseArgument.ERROR_IF_IN_REVIEW,
         action_group=GooglePlayActionGroups.TRACKS,
     )
     def set_track_release(
@@ -172,6 +174,7 @@ class TracksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         submit_as_draft: Optional[bool] = None,
         release_notes: Optional[Union[ReleaseNotesArgument, List[LocalizedText]]] = None,
         changes_not_sent_for_review: Optional[bool] = None,
+        error_if_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         should_print: bool = True,
     ) -> Track:
@@ -210,7 +213,13 @@ class TracksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
             if not edit:
                 edit = self.client.edits.create(package_name)
             self.client.tracks.update(track, package_name, edit.id)
-            self.client.edits.commit(edit, package_name, changes_not_sent_for_review=changes_not_sent_for_review)
+            changes_in_review_behavior = ChangesInReviewBehavior.ERROR_IF_IN_REVIEW if error_if_in_review else None
+            self.client.edits.commit(
+                edit,
+                package_name,
+                changes_not_sent_for_review=changes_not_sent_for_review,
+                changes_in_review_behavior=changes_in_review_behavior,
+            )
         except GoogleError as ge:
             error_message = f"Setting release for Google Play track {track_name} failed."
             self.logger.warning(Colors.RED(error_message))

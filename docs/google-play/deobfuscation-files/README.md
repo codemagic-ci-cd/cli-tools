@@ -51,4 +51,4 @@ Enable verbose logging for commands
 
 |Action|Description|
 | :--- | :--- |
-|[`upload`](upload.md)|Upload a new deobfuscation file and attach it to the specified APK.|
+|[`upload`](upload.md)|Upload a new deobfuscation file, attach it to the specified APK, and commit the app edit right away.|

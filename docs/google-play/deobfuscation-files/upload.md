@@ -3,13 +3,15 @@ upload
 ======
 
 
-**Upload a new deobfuscation file and attach it to the specified APK.**
+**Upload a new deobfuscation file, attach it to the specified APK, and commit the app edit right away.**
 ### Usage
 ```bash
 google-play deobfuscation-files upload [-h] [--log-stream STREAM] [--no-color] [--version] [-s] [-v]
     [--credentials GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS]
     [--json]
     [--type DEOBFUSCATION_FILE_TYPE]
+    [--changes-not-sent-for-review]
+    [--cancel-in-review]
     --package-name PACKAGE_NAME
     --deobfuscation-file DEOBFUSCATION_FILE_PATH
     --version-code APK_VERSION_CODE
@@ -34,6 +36,14 @@ Version code of the APK file
 
 
 The type of APK deobfuscation file which is being updated. Default:&nbsp;`proguard`
+##### `--changes-not-sent-for-review`
+
+
+Do not send changes for review. Indicates that the changes in this edit will not be reviewed until they are explicitly sent for review from the Google Play Console UI
+##### `--cancel-in-review`
+
+
+Cancel any changes currently in review and submit the edit together with them. By default, the commit fails if changes are already in review
 ### Optional arguments for command `google-play`
 
 ##### `--credentials=GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`

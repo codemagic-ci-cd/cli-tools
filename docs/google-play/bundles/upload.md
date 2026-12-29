@@ -3,12 +3,14 @@ upload
 ======
 
 
-**Upload App Bundle at given path to Google Play**
+**Upload App Bundle at given path to Google Play and commit the app edit right away**
 ### Usage
 ```bash
 google-play bundles upload [-h] [--log-stream STREAM] [--no-color] [--version] [-s] [-v]
     [--credentials GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS]
     [--json]
+    [--changes-not-sent-for-review]
+    [--cancel-in-review]
     --bundle BUNDLE_PATH
 ```
 ### Required arguments for action `upload`
@@ -17,6 +19,16 @@ google-play bundles upload [-h] [--log-stream STREAM] [--no-color] [--version] [
 
 
 Path to App Bundle file (\*.aab)
+### Optional arguments for action `upload`
+
+##### `--changes-not-sent-for-review`
+
+
+Do not send changes for review. Indicates that the changes in this edit will not be reviewed until they are explicitly sent for review from the Google Play Console UI
+##### `--cancel-in-review`
+
+
+Cancel any changes currently in review and submit the edit together with them. By default, the commit fails if changes are already in review
 ### Optional arguments for command `google-play`
 
 ##### `--credentials=GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`

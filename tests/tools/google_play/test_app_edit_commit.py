@@ -10,7 +10,9 @@ import pytest
 from codemagic.google.errors import GoogleHttpError
 from codemagic.google.resources.google_play import AppEdit
 from codemagic.google.resources.google_play import Bundle
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.resources.google_play import ExpansionFileType
+from codemagic.google.services.google_play import EditsService
 from codemagic.tools import GooglePlay
 from codemagic.tools.google_play.errors import GooglePlayError
 
@@ -77,7 +79,35 @@ def test_created_edit_is_committed(
     action(google_play, application_package)
 
     assert get_client_calls(google_play) == ["edits.create", client_method, "edits.commit"]
-    google_play.client.edits.commit.assert_called_once_with(EDIT, package_name=PACKAGE_NAME)
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        package_name=PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=ChangesInReviewBehavior.ERROR_IF_IN_REVIEW,
+    )
+
+
+@write_actions
+def test_created_edit_commit_options(
+    action: Callable,
+    client_method: str,
+    google_play: GooglePlay,
+    application_package: mock.Mock,
+):
+    action(
+        google_play,
+        application_package,
+        changes_not_sent_for_review=True,
+        cancel_in_review=True,
+    )
+
+    assert get_client_calls(google_play) == ["edits.create", client_method, "edits.commit"]
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        package_name=PACKAGE_NAME,
+        changes_not_sent_for_review=True,
+        changes_in_review_behavior=ChangesInReviewBehavior.CANCEL_IN_REVIEW_AND_SUBMIT,
+    )
 
 
 @write_actions
@@ -125,6 +155,28 @@ def test_created_edit_is_deleted_when_commit_fails(
     google_play.printer.print_resource.assert_not_called()
 
 
+def test_commit_error_is_preserved_when_delete_also_fails(
+    google_play: GooglePlay,
+    application_package: mock.Mock,
+):
+    google_play.client.edits.commit.side_effect = GoogleHttpError("Commit failed")
+    google_play.client.edits.delete.side_effect = GoogleHttpError("Delete failed")
+
+    with mock.patch.object(google_play, "logger") as mock_logger, pytest.raises(GooglePlayError, match="Commit failed"):
+        upload_bundle(google_play, application_package)
+
+    assert get_client_calls(google_play) == ["edits.create", "bundles.upload", "edits.commit", "edits.delete"]
+    assert any("Failed to delete app edit" in str(call.args[0]) for call in mock_logger.warning.call_args_list)
+
+
+def test_delete_error_is_raised_when_no_prior_error(google_play: GooglePlay):
+    google_play.client.bundles.list.return_value = []
+    google_play.client.edits.delete.side_effect = GoogleHttpError("Delete failed")
+
+    with pytest.raises(GooglePlayError, match="Delete failed"):
+        google_play.list_bundles(PACKAGE_NAME)
+
+
 def test_publish_bundle_commits_once(google_play: GooglePlay, application_package: mock.Mock):
     google_play.client.bundles.upload.return_value = Bundle(versionCode=1, sha1="sha1", sha256="sha256")
 
@@ -135,6 +187,29 @@ def test_publish_bundle_commits_once(google_play: GooglePlay, application_packag
         google_play.publish_bundle(pathlib.Path("app.aab"), "internal")
 
     assert get_client_calls(google_play) == ["edits.create", "bundles.upload", "tracks.update", "edits.commit"]
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=None,
+    )
+
+
+def test_publish_bundle_error_if_in_review(google_play: GooglePlay, application_package: mock.Mock):
+    google_play.client.bundles.upload.return_value = Bundle(versionCode=1, sha1="sha1", sha256="sha256")
+
+    with mock.patch(
+        "codemagic.tools.google_play.action_groups.bundles_action_group.AabPackage",
+        return_value=application_package,
+    ):
+        google_play.publish_bundle(pathlib.Path("app.aab"), "internal", error_if_in_review=True)
+
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=ChangesInReviewBehavior.ERROR_IF_IN_REVIEW,
+    )
 
 
 def test_publish_apk_commits_once(google_play: GooglePlay, application_package: mock.Mock):
@@ -161,6 +236,63 @@ def test_publish_apk_commits_once(google_play: GooglePlay, application_package: 
         "tracks.update",
         "edits.commit",
     ]
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=None,
+    )
+
+
+def test_publish_apk_error_if_in_review(google_play: GooglePlay, application_package: mock.Mock):
+    google_play.client.apks.upload.return_value = mock.Mock(versionCode=1)
+
+    with mock.patch(
+        "codemagic.tools.google_play.action_groups.apks_action_group.ApkPackage",
+        return_value=application_package,
+    ):
+        google_play.publish_apk(pathlib.Path("app.apk"), "internal", error_if_in_review=True)
+
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=ChangesInReviewBehavior.ERROR_IF_IN_REVIEW,
+    )
+
+
+def test_set_track_release_error_if_in_review(google_play: GooglePlay):
+    google_play.set_track_release(PACKAGE_NAME, "internal", ["1"], error_if_in_review=True)
+
+    google_play.client.edits.commit.assert_called_once_with(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=None,
+        changes_in_review_behavior=ChangesInReviewBehavior.ERROR_IF_IN_REVIEW,
+    )
+
+
+def test_edits_service_commit_passes_changes_in_review_behavior():
+    mock_google_service = mock.Mock()
+    mock_google_service.edits.return_value.commit.return_value.execute.return_value = {
+        "id": EDIT.id,
+        "expiryTimeSeconds": EDIT.expiryTimeSeconds,
+    }
+    service = EditsService(mock_google_service)
+
+    service.commit(
+        EDIT,
+        PACKAGE_NAME,
+        changes_not_sent_for_review=True,
+        changes_in_review_behavior=ChangesInReviewBehavior.ERROR_IF_IN_REVIEW,
+    )
+
+    mock_google_service.edits.return_value.commit.assert_called_once_with(
+        packageName=PACKAGE_NAME,
+        editId=EDIT.id,
+        changesNotSentForReview=True,
+        changesInReviewBehavior="ERROR_IF_IN_REVIEW",
+    )
 
 
 @pytest.mark.parametrize(

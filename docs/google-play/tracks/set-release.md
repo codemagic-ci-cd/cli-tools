@@ -12,6 +12,7 @@ google-play tracks set-release [-h] [--log-stream STREAM] [--no-color] [--versio
     [--release-name RELEASE_NAME]
     [--in-app-update-priority IN_APP_UPDATE_PRIORITY]
     [--release-notes RELEASE_NOTES]
+    [--error-if-in-review]
     [--rollout-fraction STAGED_ROLLOUT_FRACTION | --draft]
     --package-name PACKAGE_NAME
     --track TRACK_NAME
@@ -45,6 +46,10 @@ Priority of the release. If your application supports in-app updates, set the re
 
 
 Localised release notes as a JSON encoded list to let users know what's in your release. For example, `[{"language": "en-US", "text": "What's new in English"}]`. If not given, the value will be checked from the environment variable `GOOGLE_PLAY_RELEASE_NOTES`. Alternatively to entering `RELEASE_NOTES` in plaintext, it may also be specified using the `@env:` prefix followed by an environment variable name, or the `@file:` prefix followed by a path to the file containing the value. Example: `@env:<variable>` uses the value in the environment variable named `<variable>`, and `@file:<file_path>` uses the value from the file at `<file_path>`.
+##### `--error-if-in-review`
+
+
+Fail the commit if changes are already in review instead of cancelling the review in progress
 ### Optional mutually exclusive arguments for action `set-release`
 
 ##### `--rollout-fraction, -f=STAGED_ROLLOUT_FRACTION`

@@ -2,6 +2,7 @@ from .apk import Apk
 from .apk_binary import ApkBinary
 from .app_edit import AppEdit
 from .bundle import Bundle
+from .changes_in_review_behavior import ChangesInReviewBehavior
 from .country_targeting import CountryTargeting
 from .deobfuscation_file import DeobfuscationFile
 from .deobfuscation_file_type import DeobfuscationFileType

@@ -10,6 +10,7 @@ from codemagic.cli import Colors
 from codemagic.google import GoogleError
 from codemagic.google.resources.google_play import Apk
 from codemagic.google.resources.google_play import AppEdit
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.resources.google_play import DeobfuscationFileType
 from codemagic.google.resources.google_play import ExpansionFileType
 from codemagic.google.resources.google_play import LocalizedText
@@ -57,17 +58,21 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
     @cli.action(
         "upload",
         ApksArgument.APK_PATH,
+        ReleaseArgument.CHANGES_NOT_SENT_FOR_REVIEW,
+        ReleaseArgument.CANCEL_IN_REVIEW,
         action_group=GooglePlayActionGroups.APKS,
     )
     def upload_apk(
         self,
         apk_path: Path,
+        changes_not_sent_for_review: Optional[bool] = None,
+        cancel_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         apk_package: Optional[ApkPackage] = None,
         should_print: bool = True,
     ) -> Apk:
         """
-        Upload APK at given path to Google Play
+        Upload APK at given path to Google Play and commit the app edit right away
         """
         if apk_package is None:
             try:
@@ -79,8 +84,19 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         self.logger.info(apk_package.get_text_summary())
 
         package_name = apk_package.get_package_name()
+        changes_in_review_behavior = (
+            ChangesInReviewBehavior.CANCEL_IN_REVIEW_AND_SUBMIT
+            if cancel_in_review
+            else ChangesInReviewBehavior.ERROR_IF_IN_REVIEW
+        )
         try:
-            with self.using_app_edit(package_name, edit, commit=True) as edit:
+            with self.using_app_edit(
+                package_name,
+                edit,
+                commit=True,
+                changes_not_sent_for_review=changes_not_sent_for_review,
+                changes_in_review_behavior=changes_in_review_behavior,
+            ) as edit:
                 apk = self.client.apks.upload(
                     package_name,
                     edit.id,
@@ -105,6 +121,7 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         ReleaseArgument.SUBMIT_AS_DRAFT,
         ReleaseArgument.RELEASE_NOTES,
         ReleaseArgument.CHANGES_NOT_SENT_FOR_REVIEW,
+        ReleaseArgument.ERROR_IF_IN_REVIEW,
         ApksArgument.PROGUARD_MAPPING_PATH,
         ApksArgument.MAIN_EXPANSION_FILE_PATH,
         ApksArgument.PATCH_EXPANSION_FILE_PATH,
@@ -120,6 +137,7 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
         submit_as_draft: Optional[bool] = None,
         release_notes: Optional[Union[ReleaseNotesArgument, List[LocalizedText]]] = None,
         changes_not_sent_for_review: Optional[bool] = None,
+        error_if_in_review: bool = False,
         proguard_mapping_path: Optional[pathlib.Path] = None,
         main_expansion_file_path: Optional[pathlib.Path] = None,
         patch_expansion_file_path: Optional[pathlib.Path] = None,
@@ -183,6 +201,7 @@ class ApksActionGroup(GooglePlayBaseAction, metaclass=ABCMeta):
                 submit_as_draft=submit_as_draft,
                 release_notes=release_notes,
                 changes_not_sent_for_review=changes_not_sent_for_review,
+                error_if_in_review=error_if_in_review,
                 edit=edit,
                 should_print=should_print,
             )

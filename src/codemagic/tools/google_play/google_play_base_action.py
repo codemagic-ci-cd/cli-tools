@@ -12,6 +12,7 @@ from typing import Union
 from codemagic.google import GooglePlayClient
 from codemagic.google.resources import ResourcePrinter
 from codemagic.google.resources.google_play import AppEdit
+from codemagic.google.resources.google_play import ChangesInReviewBehavior
 from codemagic.google.resources.google_play import DeobfuscationFile
 from codemagic.google.resources.google_play import DeobfuscationFileType
 from codemagic.google.resources.google_play import ExpansionFile
@@ -36,6 +37,8 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
         package_name: str,
         edit: Optional[AppEdit] = None,
         commit: bool = False,
+        changes_not_sent_for_review: Optional[bool] = None,
+        changes_in_review_behavior: Optional[ChangesInReviewBehavior] = None,
     ) -> Generator[AppEdit, None, None]:
         from ..google_play import GooglePlay
 
@@ -92,6 +95,8 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
         deobfuscation_file_path: pathlib.Path,
         apk_version_code: int,
         deobfuscation_file_type: DeobfuscationFileType = DeobfuscationsArgument.DEOBFUSCATION_FILE_TYPE.get_default(),
+        changes_not_sent_for_review: Optional[bool] = None,
+        cancel_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         should_print: bool = True,
     ) -> DeobfuscationFile:
@@ -107,6 +112,8 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
         expansion_file_path: pathlib.Path,
         apk_version_code: int,
         expansion_file_type: ExpansionFileType = ExpansionFileArgument.EXPANSION_FILE_TYPE.get_default(),
+        changes_not_sent_for_review: Optional[bool] = None,
+        cancel_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         should_print: bool = True,
     ) -> ExpansionFile:
@@ -122,6 +129,8 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
         apk_version_code: int,
         references_apk_version_code: int,
         expansion_file_type: ExpansionFileType = ExpansionFileArgument.EXPANSION_FILE_TYPE.get_default(),
+        changes_not_sent_for_review: Optional[bool] = None,
+        cancel_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         should_print: bool = True,
     ) -> ExpansionFile:
@@ -142,6 +151,7 @@ class GooglePlayBaseAction(metaclass=ABCMeta):
         submit_as_draft: Optional[bool] = None,
         release_notes: Optional[Union[ReleaseNotesArgument, List[LocalizedText]]] = None,
         changes_not_sent_for_review: Optional[bool] = None,
+        error_if_in_review: bool = False,
         edit: Optional[AppEdit] = None,
         should_print: bool = True,
     ) -> Track:

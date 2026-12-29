@@ -1,3 +1,26 @@
+Version 0.74.0
+-------------
+
+This release contains changes from [PR #526](https://github.com/codemagic-ci-cd/cli-tools/pull/526).
+
+**Breaking**
+- Fix `google-play` actions `apks upload`, `bundles upload`, `deobfuscation-files upload`, `expansion-files upload` and `expansion-files reference` reporting success without saving the changes to Google Play. The app edit that these actions create is now committed instead of being deleted:
+  - the five upload actions now fail if a review is in progress, unless cancelling it is requested with `--cancel-in-review`;
+  - the actions now fail if Google Play rejects the commit, for example when the app needs `changesNotSentForReview`;
+  - each command commits on its own, so if a later command fails, earlier ones stay saved. Python API calls without `edit` now commit too.
+
+**Features**
+- Add `--changes-not-sent-for-review` and `--cancel-in-review` options to `google-play` actions `apks upload`, `bundles upload`, `deobfuscation-files upload`, `expansion-files upload` and `expansion-files reference`.
+- Add `--error-if-in-review` option to `google-play` actions `apks publish`, `bundles publish` and `tracks set-release`.
+
+**Bugfixes**
+- Preserve the original error in `GooglePlay.using_app_edit` when `edits.delete` also fails during cleanup, and log the delete failure as a warning.
+
+**Development**
+- Add `ChangesInReviewBehavior` resource enum and `changes_in_review_behavior` parameter to `EditsService.commit`.
+- Add `commit`, `changes_not_sent_for_review` and `changes_in_review_behavior` keyword arguments to `GooglePlay.using_app_edit`. Python API methods `upload_apk`, `upload_bundle`, `upload_deobfuscation_file`, `upload_expansion_file` and `reference_expansion_file` commit the edit with `ChangesInReviewBehavior.ERROR_IF_IN_REVIEW` by default when they create it. An edit given with argument `edit` is still left for the caller to commit.
+- Require `google-api-python-client>=2.193.0`.
+
 Version 0.73.5
 -------------
 

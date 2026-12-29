@@ -51,5 +51,5 @@ Enable verbose logging for commands
 
 |Action|Description|
 | :--- | :--- |
-|[`reference`](expansion-files/reference.md)|Update the APK's expansion file configuration to reference another APK's expansion file.|
-|[`upload`](expansion-files/upload.md)|Upload a new expansion file and attach it to the specified APK.|
+|[`reference`](expansion-files/reference.md)|Update the APK's expansion file configuration to reference another APK's expansion file and commit the app edit right away.|
+|[`upload`](expansion-files/upload.md)|Upload a new expansion file, attach it to the specified APK, and commit the app edit right away.|

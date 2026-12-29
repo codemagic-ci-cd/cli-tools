@@ -13,6 +13,7 @@ google-play bundles publish [-h] [--log-stream STREAM] [--no-color] [--version] 
     [--in-app-update-priority IN_APP_UPDATE_PRIORITY]
     [--release-notes RELEASE_NOTES]
     [--changes-not-sent-for-review]
+    [--error-if-in-review]
     [--rollout-fraction STAGED_ROLLOUT_FRACTION | --draft]
     --bundle BUNDLE_PATH
     --track TRACK_NAME
@@ -45,6 +46,10 @@ Localised release notes as a JSON encoded list to let users know what's in your 
 
 
 Do not send changes for review. Indicates that the changes in this edit will not be reviewed until they are explicitly sent for review from the Google Play Console UI
+##### `--error-if-in-review`
+
+
+Fail the commit if changes are already in review instead of cancelling the review in progress
 ### Optional mutually exclusive arguments for action `publish`
 
 ##### `--rollout-fraction, -f=STAGED_ROLLOUT_FRACTION`

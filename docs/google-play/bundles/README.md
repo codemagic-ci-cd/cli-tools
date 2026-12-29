@@ -53,4 +53,4 @@ Enable verbose logging for commands
 | :--- | :--- |
 |[`list`](list.md)|List App Bundles from Google Play for an app|
 |[`publish`](publish.md)|Publish App Bundle at given path to Google Play as a release to specified track|
-|[`upload`](upload.md)|Upload App Bundle at given path to Google Play|
+|[`upload`](upload.md)|Upload App Bundle at given path to Google Play and commit the app edit right away|

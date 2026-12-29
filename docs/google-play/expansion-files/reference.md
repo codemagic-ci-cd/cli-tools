@@ -3,13 +3,15 @@ reference
 =========
 
 
-**Update the APK's expansion file configuration to reference another APK's expansion file.**
+**Update the APK's expansion file configuration to reference another APK's expansion file and commit the app edit right away.**
 ### Usage
 ```bash
 google-play expansion-files reference [-h] [--log-stream STREAM] [--no-color] [--version] [-s] [-v]
     [--credentials GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS]
     [--json]
     [--type EXPANSION_FILE_TYPE]
+    [--changes-not-sent-for-review]
+    [--cancel-in-review]
     --package-name PACKAGE_NAME
     --version-code APK_VERSION_CODE
     --reference-version REFERENCES_APK_VERSION_CODE
@@ -34,6 +36,14 @@ Update an APK's expansion file to reference another APK's expansion file specifi
 
 
 The file type of the expansion file configuration which is being updated. Default:&nbsp;`main`
+##### `--changes-not-sent-for-review`
+
+
+Do not send changes for review. Indicates that the changes in this edit will not be reviewed until they are explicitly sent for review from the Google Play Console UI
+##### `--cancel-in-review`
+
+
+Cancel any changes currently in review and submit the edit together with them. By default, the commit fails if changes are already in review
 ### Optional arguments for command `google-play`
 
 ##### `--credentials=GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`
