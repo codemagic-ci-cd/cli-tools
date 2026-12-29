@@ -1,5 +1,9 @@
 import pathlib
+from typing import Any
+from typing import Dict
 from unittest import mock
+
+import pytest
 
 from codemagic.apple.resources import Locale
 from codemagic.apple.resources import Platform
@@ -67,4 +71,49 @@ def test_app_store_submission(mock_app_store_connect: AppStoreConnect):
         support_url=None,
         version_string="1.2.3",
         whats_new=None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("publish_kwargs", "wait_for_beta_details"),
+    [
+        ({"submit_to_app_store": True}, False),
+        ({"submit_to_testflight": True}, True),
+        ({"beta_group_names": ["Testers"]}, True),
+        ({"submit_to_app_store": True, "submit_to_testflight": True}, True),
+        ({"submit_to_app_store": True, "beta_group_names": ["Testers"]}, True),
+    ],
+)
+def test_publish_waits_for_beta_details_only_for_testflight(
+    mock_app_store_connect: AppStoreConnect,
+    publish_kwargs: Dict[str, Any],
+    wait_for_beta_details: bool,
+):
+    mock_ipa = mock.MagicMock(version="1.2.3", is_for_tvos=lambda: False, is_for_visionos=lambda: False)
+    mock_build = mock.MagicMock(id="mock-build-id")
+
+    with mock.patch.multiple(
+        mock_app_store_connect,
+        _get_publishing_application_packages=mock.Mock(return_value=[mock_ipa]),
+        _publish_application_package=mock.DEFAULT,
+        _assert_app_has_testflight_information=mock.DEFAULT,
+        _get_uploaded_build_application=mock.DEFAULT,
+        _get_uploaded_build=mock.Mock(return_value=mock_build),
+        add_build_to_beta_groups=mock.DEFAULT,
+        submit_to_testflight=mock.DEFAULT,
+        submit_to_app_store=mock.DEFAULT,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "wait_until_build_is_processed",
+    ) as mock_wait_until_build_is_processed:
+        mock_app_store_connect.publish(
+            [pathlib.Path("path/to/application.ipa")],
+            max_build_processing_wait=5,
+            **publish_kwargs,
+        )
+
+    mock_wait_until_build_is_processed.assert_called_once_with(
+        mock_build,
+        5,
+        wait_for_beta_details=wait_for_beta_details,
     )
