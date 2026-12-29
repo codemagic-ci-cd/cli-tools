@@ -89,21 +89,7 @@ class CertificateAttributes:
         if quoted_match is not None:
             return cls._unescape_value(quoted_match["quoted_value"]).strip(" ")
 
-        def unescape(match: re.Match) -> str:
-            if match["hex_pairs"]:
-                try:
-                    decoded = bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
-                except UnicodeDecodeError:
-                    return match.group(0)
-                if "\x00" in decoded:
-                    raise ValueError("Certificate attribute value cannot contain NUL byte")
-                return decoded
-            return match["character"]
-
-        unescaped = _VALID_ESCAPE_PATTERN.sub(unescape, value)
-        if "\x00" in unescaped:
-            raise ValueError("Certificate attribute value cannot contain NUL byte")
-        return unescaped
+        return cls._unescape_value(value, keep_invalid_utf8=True)
 
     @classmethod
     def _escape_value(cls, value: str) -> str:
@@ -115,16 +101,18 @@ class CertificateAttributes:
         return escaped
 
     @classmethod
-    def _unescape_value(cls, value: str) -> str:
+    def _unescape_value(cls, value: str, keep_invalid_utf8: bool = False) -> str:
         def unescape(match: re.Match) -> str:
-            if match["hex_pairs"]:
-                decoded = bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
-                if "\x00" in decoded:
-                    raise ValueError("Certificate attribute value cannot contain NUL byte")
-                return decoded
-            return match["character"]
+            if not match["hex_pairs"]:
+                return match["character"]
+            try:
+                return bytes.fromhex(match["hex_pairs"].replace("\\", "")).decode()
+            except UnicodeDecodeError:
+                if keep_invalid_utf8:
+                    return match.group(0)
+                raise
 
-        unescaped = re.sub(r"(?P<hex_pairs>(?:\\[0-9a-fA-F]{2})+)|\\(?P<character>.)", unescape, value)
+        unescaped = _VALID_ESCAPE_PATTERN.sub(unescape, value)
         if "\x00" in unescaped:
             raise ValueError("Certificate attribute value cannot contain NUL byte")
         return unescaped
