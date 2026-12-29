@@ -81,6 +81,43 @@ def test_merge_results(relative_paths, expected_result_prefix, collector, temp_d
     assert collector._xcresult == merged_result
 
 
+def test_merge_results_excludes_ignored_results(collector, temp_dir):
+    ignored = _create_mock_results(
+        [
+            Path(temp_dir, "old-result-1.xcresult"),
+            Path(temp_dir, "old-result-2.xcresult"),
+        ],
+    )
+    collector.ignore_results(temp_dir)
+    new_results = _create_mock_results(
+        [
+            Path(temp_dir, "new-run-a.xcresult"),
+            Path(temp_dir, "new-run-b.xcresult"),
+        ],
+    )
+
+    recorded_args: List[List[object]] = []
+
+    def fake_run_command(args, error):
+        recorded_args.append(list(args))
+        return b""
+
+    with mock.patch.object(XcResultTool, "_run_command", fake_run_command):
+        merged_result = collector.gather_results(temp_dir).get_merged_xcresult()
+
+    assert len(recorded_args) == 1
+    cmd_args = recorded_args[0]
+    merged_inputs = cmd_args[3 : cmd_args.index("--output-path")]
+    assert merged_inputs == sorted(new_results)
+    for ignored_path in ignored:
+        assert ignored_path not in merged_inputs
+    assert merged_result.name.startswith("new-run-")
+    assert merged_result.stem.endswith("-merged")
+    assert merged_result.suffix == ".xcresult"
+    assert collector._xcresult_is_merged is True
+    assert collector._xcresult == merged_result
+
+
 @mock.patch("codemagic.models.xctests.collector.shutil.rmtree")
 def test_forget_merged_result_no_merged_result(mock_rmtree, collector):
     collector._xcresult = None
