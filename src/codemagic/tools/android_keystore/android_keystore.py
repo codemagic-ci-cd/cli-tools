@@ -46,21 +46,33 @@ class AndroidKeystore(cli.CliApp, PathFinderMixin):
         issuer_distinguished_name: Optional[str],
     ) -> CertificateAttributes:
         if issuer_distinguished_name is None:
-            certificate_attributes = CertificateAttributes(
-                common_name=issuer_common_name,
-                organizational_unit=issuer_organization_unit,
-                organization=issuer_organization,
-                locality=issuer_locality,
-                state_or_province=issuer_state_or_province,
-                country=issuer_country,
+            issuer_options = (
+                (AndroidKeystoreIssuerArgument.COMMON_NAME, "common_name", issuer_common_name),
+                (AndroidKeystoreIssuerArgument.ORGANIZATION_UNIT, "organizational_unit", issuer_organization_unit),
+                (AndroidKeystoreIssuerArgument.ORGANIZATION, "organization", issuer_organization),
+                (AndroidKeystoreIssuerArgument.LOCALITY, "locality", issuer_locality),
+                (AndroidKeystoreIssuerArgument.STATE_OR_PROVINCE, "state_or_province", issuer_state_or_province),
+                (AndroidKeystoreIssuerArgument.COUNTRY, "country", issuer_country),
             )
+            parsed_attributes = {}
+            for argument, field_name, value in issuer_options:
+                if value is None:
+                    continue
+                try:
+                    parsed_attributes[field_name] = CertificateAttributes.parse_attribute_value(value)
+                except ValueError:
+                    raise argument.raise_argument_error(f'Invalid issuer attribute value "{value}"')
+            certificate_attributes = CertificateAttributes(**parsed_attributes)
             if not certificate_attributes.is_valid():
                 raise AndroidKeystoreIssuerArgument.COMMON_NAME.raise_argument_error("Missing issuer information")
         else:
             try:
                 certificate_attributes = CertificateAttributes.from_distinguished_name(issuer_distinguished_name)
             except ValueError:
-                error = f'Invalid distinguished name "{issuer_distinguished_name}"'
+                error = (
+                    f'Invalid distinguished name "{issuer_distinguished_name}". '
+                    r"Special characters in values must be escaped with a backslash, as in O=Acme\, Inc."
+                )
                 raise AndroidKeystoreIssuerArgument.DISTINGUISHED_NAME.raise_argument_error(error)
             if not certificate_attributes.is_valid():
                 error = "Missing issuer information"

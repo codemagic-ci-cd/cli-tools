@@ -6,6 +6,12 @@ Version 0.73.5
 - Fix `app-store-connect publish` and `app-store-connect builds submit-to-testflight` continuing with TestFlight submission too early, when only one of the build's external and internal TestFlight states had finished processing. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
 - Do not wait for the build's TestFlight states in `app-store-connect builds submit-to-app-store`, and in `app-store-connect publish` when the build is not submitted to TestFlight or added to beta groups. App Store submission only needs the build itself to be processed. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
 - Fix `app-store-connect builds submit-to-app-store --cancel-previous-submissions` cancelling the previous submissions before the new build was processed. When waiting for the build failed or timed out, the previous submission was already cancelled and no new one was created. [PR #523](https://github.com/codemagic-ci-cd/cli-tools/pull/523)
+- Fix `android-keystore create` failing with `Creating keystore failed` when an issuer attribute contains a character that has a special meaning in distinguished names, such as the comma in `--organization "Acme, Inc."`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+- Fix `android-keystore create --distinguished-name` rejecting names with escaped or quoted values, such as `O=Acme\, Inc.` and `O="Acme, Inc."`, and with values that contain `=`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+- The individual issuer options of `android-keystore create` now always set a single attribute, so `--organization "Acme, OU=Dev"` no longer sets both the organization and the organizational unit. Use `--distinguished-name` to set several attributes. In the Python API, `CertificateAttributes` values are taken as plain text, so they must not be escaped by hand. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
+
+**Docs**
+- Describe how to use special characters in option `--distinguished-name` of `android-keystore create`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
 
 Version 0.73.4
 -------------
