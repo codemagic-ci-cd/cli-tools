@@ -69,7 +69,10 @@ class AndroidKeystore(cli.CliApp, PathFinderMixin):
             try:
                 certificate_attributes = CertificateAttributes.from_distinguished_name(issuer_distinguished_name)
             except ValueError:
-                error = f'Invalid distinguished name "{issuer_distinguished_name}"'
+                error = (
+                    f'Invalid distinguished name "{issuer_distinguished_name}". '
+                    r"Special characters in values must be escaped with a backslash, as in O=Acme\, Inc."
+                )
                 raise AndroidKeystoreIssuerArgument.DISTINGUISHED_NAME.raise_argument_error(error)
             if not certificate_attributes.is_valid():
                 error = "Missing issuer information"
