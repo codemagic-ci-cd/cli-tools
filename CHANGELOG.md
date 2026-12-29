@@ -15,6 +15,7 @@ Version 0.73.5
 - Fix `app-store-connect publish` reusing the platform of the previous package for App Store submission when `--app-store-version-info` is used and packages for different platforms are published together. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
 - Fix `app-store-connect publish` dropping `whats_new` of `--app-store-version-localizations` from App Store submission when the package is published together with the first release for another platform. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
 - Fix `app-store-connect publish` repeating App Store version localization and beta test info updates when multiple packages are published together. [PR #521](https://github.com/codemagic-ci-cd/cli-tools/pull/521)
+- Fix `xcode-project detect-bundle-id` failing with `Unable to obtain Bundle ID` when `xcodebuild` is not available and `PRODUCT_BUNDLE_IDENTIFIER` is defined only at the project level in `project.pbxproj`. [PR #524](https://github.com/codemagic-ci-cd/cli-tools/pull/524)
 
 **Docs**
 - Describe how to use special characters in option `--distinguished-name` of `android-keystore create`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
