@@ -63,7 +63,7 @@ class XcResultCollector:
             self._xcresult_is_merged = False
         else:
             self._xcresult = XcResultTool.merge(
-                *self._gathered_xcresults,
+                *xcresults,
                 result_prefix=self._get_merged_result_prefix(),
             )
             self._xcresult_is_merged = True
@@ -73,6 +73,7 @@ class XcResultCollector:
         return sorted([p for p in self._gathered_xcresults if p not in self._ignore_xcresults])
 
     def _get_merged_result_prefix(self) -> str:
-        assert len(self._gathered_xcresults) > 1
-        matching_chars = takewhile(lambda cs: len(set(cs)) == 1, zip(*(p.stem for p in self._gathered_xcresults)))
+        xcresults = self.get_collected_results()
+        assert len(xcresults) > 1
+        matching_chars = takewhile(lambda cs: len(set(cs)) == 1, zip(*(p.stem for p in xcresults)))
         return "".join(chars[0] for chars in matching_chars)

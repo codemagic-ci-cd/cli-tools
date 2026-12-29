@@ -19,6 +19,7 @@ Version 0.73.5
 - Fix `xcode-project` actions (`build-ipa`, `run-tests`, etc.) failing with `UnicodeDecodeError` when `xcodebuild` output splits a multi-byte UTF-8 character across buffer reads or contains invalid UTF-8 bytes. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
 - Print characters that cannot be represented in the encoding of the standard output as `?` instead of failing when streaming `xcodebuild` output. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
 - Write the `codemagic` log file as UTF-8 regardless of the locale. [PR #525](https://github.com/codemagic-ci-cd/cli-tools/pull/525)
+- Fix `xcode-project run-tests` merging previously ignored `.xcresult` bundles into the merged test report when multiple new `.xcresult` bundles are collected.
 
 **Docs**
 - Describe how to use special characters in option `--distinguished-name` of `android-keystore create`. [PR #520](https://github.com/codemagic-ci-cd/cli-tools/pull/520)
