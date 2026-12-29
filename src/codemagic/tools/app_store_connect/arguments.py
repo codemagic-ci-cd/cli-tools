@@ -232,7 +232,7 @@ class Types:
                 "copyright": "2008 Acme Inc.",
                 "version_string": "1.0.8",
                 "release_type": "SCHEDULED",
-                "earliest_release_date": "2021-11-10T14:00:00+00:00",
+                "earliest_release_date": "2100-11-10T14:00:00+00:00",
             },
         )
 
@@ -249,6 +249,10 @@ class Types:
                 keys = ", ".join(map(str, invalid_keys))
                 raise ArgumentTypeError(f"Unknown App Store version option(s) {keys}")
 
+            for key, value in given_app_store_version_info.items():
+                if value is not None and not isinstance(value, str):
+                    raise ArgumentTypeError(f'Invalid "{key}" in App Store version info: expected a string')
+
             try:
                 platform = Platform(given_app_store_version_info["platform"])
             except KeyError:
@@ -257,16 +261,17 @@ class Types:
                 raise ArgumentTypeError(f"Invalid App Store version info: {ve}")
             app_store_version_info = AppStoreVersionInfo(platform=platform)
 
-            try:
-                given_earliest_release_date = given_app_store_version_info["given_app_store_version_info"]
-                app_store_version_info.earliest_release_date = cli.CommonArgumentTypes.iso_8601_datetime(
-                    given_earliest_release_date,
-                )
-                Types.EarliestReleaseDate.validate(app_store_version_info.earliest_release_date)
-            except KeyError:
-                pass
-            except ArgumentTypeError as ate:
-                raise ArgumentTypeError(f'Invalid "earliest_release_date" in App Store version info: {ate}') from ate
+            given_earliest_release_date = given_app_store_version_info.get("earliest_release_date")
+            if given_earliest_release_date is not None:
+                try:
+                    app_store_version_info.earliest_release_date = cli.CommonArgumentTypes.iso_8601_datetime(
+                        given_earliest_release_date,
+                    )
+                    Types.EarliestReleaseDate.validate(app_store_version_info.earliest_release_date)
+                except ArgumentTypeError as ate:
+                    raise ArgumentTypeError(
+                        f'Invalid "earliest_release_date" in App Store version info: {ate}',
+                    ) from ate
 
             if "release_type" in given_app_store_version_info:
                 try:
@@ -607,7 +612,7 @@ class AppStoreVersionArgument(cli.Argument):
             f"Specify earliest return date for scheduled release type "
             f"(see `{Colors.BRIGHT_BLUE('--release-type')}` configuration option). "
             f"Timezone aware ISO8601 timestamp with hour precision, "
-            f'for example "{Colors.WHITE("2021-11-10T14:00:00+00:00")}".'
+            f'for example "{Colors.WHITE("2100-11-10T14:00:00+00:00")}".'
         ),
         argparse_kwargs={"required": False},
     )

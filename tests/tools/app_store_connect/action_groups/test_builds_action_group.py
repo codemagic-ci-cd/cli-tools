@@ -8,8 +8,11 @@ from requests import ReadTimeout
 from codemagic.apple.resources import BuildProcessingState
 from codemagic.apple.resources import ExternalBetaState
 from codemagic.apple.resources import InternalBetaState
+from codemagic.apple.resources import Locale
+from codemagic.apple.resources import ResourceId
 from codemagic.tools import AppStoreConnect
 from codemagic.tools.app_store_connect.action_groups import builds_action_group
+from codemagic.tools.app_store_connect.arguments import Types
 
 
 def _build(processing_state: BuildProcessingState) -> mock.Mock:
@@ -189,3 +192,23 @@ def test_wait_until_build_is_processed_beta_details(
     assert build is processed_build
     assert api_client.builds.read.call_count == 1
     assert api_client.builds.read_beta_detail.call_count == expected_beta_detail_reads
+
+
+def test_add_beta_test_info_does_not_change_given_localizations(mock_app_store_connect: AppStoreConnect):
+    beta_build_localizations = Types.BetaBuildLocalizations('[{"locale": "en-GB", "whats_new": "U.K. notes"}]')
+
+    with mock.patch.object(mock_app_store_connect, "create_beta_build_localization") as mock_create_localization:
+        for build_id in (ResourceId("build-1"), ResourceId("build-2")):
+            mock_app_store_connect.add_beta_test_info(
+                build_id,
+                beta_build_localizations=beta_build_localizations,
+                locale=Locale.FI,
+                whats_new="Finnish notes",
+            )
+
+    assert mock_create_localization.mock_calls == [
+        mock.call(build_id="build-1", locale=Locale.EN_GB, whats_new="U.K. notes"),
+        mock.call(build_id="build-1", locale=Locale.FI, whats_new="Finnish notes"),
+        mock.call(build_id="build-2", locale=Locale.EN_GB, whats_new="U.K. notes"),
+        mock.call(build_id="build-2", locale=Locale.FI, whats_new="Finnish notes"),
+    ]

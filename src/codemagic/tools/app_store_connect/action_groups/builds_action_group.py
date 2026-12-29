@@ -229,9 +229,9 @@ class BuildsActionGroup(AbstractBaseAction, metaclass=ABCMeta):
         """
 
         if isinstance(beta_build_localizations, Types.BetaBuildLocalizations):
-            beta_test_info_items = beta_build_localizations.value
+            beta_test_info_items = list(beta_build_localizations.value)
         else:
-            beta_test_info_items = beta_build_localizations or []
+            beta_test_info_items = list(beta_build_localizations or [])
 
         if whats_new:
             whats_new = whats_new.value if isinstance(whats_new, Types.WhatsNewArgument) else whats_new
