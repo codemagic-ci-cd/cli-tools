@@ -20,9 +20,11 @@ class Runtime:
             return str(self.value)
 
     # visionOS is identified as xrOS in json output, so we need to search for it and adjust the name later
-    _PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)(?P<version>\d+(?:[.-]\d+)*)")
-
-    _VALIDATION_PATTERN = re.compile(r"((?P<name>iOS|tvOS|watchOS|visionOS|xrOS)[. -]?)?(?P<version>\d+(?:[.-]\d+)*)?")
+    _NAME_PATTERN = r"(?P<name>iOS|tvOS|watchOS|visionOS|xrOS)"
+    _VERSION_PATTERN = r"(?P<version>\d+(?:[.-]\d+)*)"
+    _PATTERN = re.compile(rf"({_NAME_PATTERN}[. -]?){_VERSION_PATTERN}")
+    _NAME_REGEX = re.compile(_NAME_PATTERN)
+    _VERSION_REGEX = re.compile(_VERSION_PATTERN)
 
     def __init__(self, raw_runtime_name: str):
         self.raw_name = raw_runtime_name
@@ -37,13 +39,13 @@ class Runtime:
         return hash(str(self))
 
     def validate(self):
-        match = self._VALIDATION_PATTERN.search(self.raw_name)
-        if not match:
-            raise ValueError(f"Invalid runtime {self.raw_name!r}")
-        elif not match.groupdict()["version"]:
+        if self._PATTERN.search(self.raw_name):
+            return
+        if self._NAME_REGEX.search(self.raw_name):
             raise ValueError(f"Invalid runtime {self.raw_name!r}, missing runtime version")
-        elif not match.groupdict()["name"]:
+        if self._VERSION_REGEX.search(self.raw_name):
             raise ValueError(f"Invalid runtime {self.raw_name!r}, missing runtime name")
+        raise ValueError(f"Invalid runtime {self.raw_name!r}")
 
     @classmethod
     def parse(cls, string: str) -> Optional[Runtime]:

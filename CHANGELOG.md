@@ -1,3 +1,9 @@
+Version 0.73.6
+-------------
+
+**Bugfixes**
+- Fix `xcode-project test-destinations --runtime` rejecting valid prefixed simulator runtime identifiers (such as `com.apple.CoreSimulator.SimRuntime.iOS-14-0`) with `missing runtime version`, and reporting `missing runtime version` instead of `Invalid runtime` for completely invalid runtime values.
+
 Version 0.73.5
 -------------
 
