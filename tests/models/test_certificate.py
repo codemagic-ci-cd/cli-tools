@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 from datetime import datetime
+from datetime import timedelta
 from datetime import timezone
+from typing import List
 from unittest import mock
 from unittest.mock import PropertyMock
 
 import cryptography
 import pytest
+from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives import serialization
+from cryptography.x509.oid import NameOID
 from packaging.version import Version
 
 from codemagic.models import Certificate
@@ -248,3 +252,60 @@ def test_extensions(certificate):
         "subjectKeyIdentifier",
     ]
     assert sorted(certificate.extensions) == expected_extensions
+
+
+def _build_certificate(private_key: PrivateKey, issuer_attributes: List[x509.NameAttribute]) -> Certificate:
+    now = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Test Cert")])
+    issuer = x509.Name(issuer_attributes)
+    x509_cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(issuer)
+        .public_key(private_key.public_key)
+        .serial_number(12345)
+        .not_valid_before(now)
+        .not_valid_after(now + timedelta(days=365))
+        .sign(private_key.cryptography_private_key, hashes.SHA256())
+    )
+    return Certificate(x509_cert)
+
+
+def test_get_text_summary_known_issuer_components(certificate):
+    summary = certificate.get_text_summary()
+    assert "Common name: iPhone Developer: Created via API (6HQ443353U)" in summary
+    assert "    Country: US" in summary
+    assert "    Organization: Apple Inc." in summary
+    assert "    Organizational unit: Apple Worldwide Developer Relations" in summary
+    assert "    Common name: Apple Worldwide Developer Relations Certification Authority" in summary
+
+
+def test_get_text_summary_unknown_issuer_components(unencrypted_pem):
+    pk = PrivateKey.from_pem(unencrypted_pem.content)
+    cert = _build_certificate(
+        pk,
+        [
+            x509.NameAttribute(NameOID.COMMON_NAME, "Custom CA"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Example Corp"),
+            x509.NameAttribute(NameOID.USER_ID, "ca-01"),
+            x509.NameAttribute(NameOID.DOMAIN_COMPONENT, "example.com"),
+            x509.NameAttribute(NameOID.STREET_ADDRESS, "123 Main St"),
+            x509.NameAttribute(NameOID.EMAIL_ADDRESS, "ca@example.com"),
+        ],
+    )
+    summary = cert.get_text_summary()
+    assert "    Common name: Custom CA" in summary
+    assert "    Organization: Example Corp" in summary
+    assert "    UID: ca-01" in summary
+    assert "    DC: example.com" in summary
+    assert "    STREET: 123 Main St" in summary
+    assert "    1.2.840.113549.1.9.1: ca@example.com" in summary
+
+
+def test_get_text_summary_empty_issuer(unencrypted_pem):
+    pk = PrivateKey.from_pem(unencrypted_pem.content)
+    cert = _build_certificate(pk, [])
+    summary = cert.get_text_summary()
+    assert "-- Certificate --" in summary
+    assert "Common name: Test Cert" in summary
+    assert "Issuer:\nExpires at:" in summary
