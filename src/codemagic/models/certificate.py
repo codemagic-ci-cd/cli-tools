@@ -245,7 +245,7 @@ class Certificate(JsonSerializable, RunningCliAppMixin, StringConverterMixin):
                 "-- Certificate --",
                 f"Common name: {self.common_name}",
                 "Issuer:",
-                *(f"    {CERTIFICATE_NAME_COMPONENT_TRANSFORMATION[k]}: {v}" for k, v in self.issuer.items()),
+                *(f"    {CERTIFICATE_NAME_COMPONENT_TRANSFORMATION.get(k, k)}: {v}" for k, v in self.issuer.items()),
                 f"Expires at: {self.expires_at}",
                 f"Has expired: {self.has_expired}",
                 f"Serial number: {self.serial}",
