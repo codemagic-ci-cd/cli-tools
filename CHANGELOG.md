@@ -1,3 +1,9 @@
+Version 0.73.6
+-------------
+
+**Bugfixes**
+- Fix `app-store-connect get-latest-build-number` failing with `ValueError: ('Invalid version', ...)` when an App Store or TestFlight version string is not a valid PEP 440 version.
+
 Version 0.73.5
 -------------
 

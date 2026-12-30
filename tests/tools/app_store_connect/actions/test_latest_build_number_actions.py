@@ -246,3 +246,96 @@ def test_get_latest_testflight_build_number_all_versions_picks_global_max(mock_a
 
     assert result == "12"
     assert mock_api.builds.list_data_with_include.call_count == 1
+
+
+def test_get_latest_build_number_handles_non_pep440_app_store_version(mock_app_store_connect: AppStoreConnect):
+    application_id = ResourceId("application-id")
+
+    asc_info = _LatestBuildInfo(
+        build_id="asc-build-id",
+        build_number="99",
+        app_store_version="release-1",
+    )
+    tf_info = _LatestBuildInfo(
+        build_id="tf-build-id",
+        build_number="10",
+        pre_release_version="1.0.0",
+    )
+
+    with mock.patch.object(
+        mock_app_store_connect,
+        "_get_app_store_latest_build_info",
+        return_value=asc_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_get_testflight_latest_build_info",
+        return_value=tf_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_log_latest_build_info",
+    ):
+        result = mock_app_store_connect.get_latest_build_number(application_id)
+
+    assert result == "10"
+
+
+def test_get_latest_build_number_handles_non_pep440_testflight_version(mock_app_store_connect: AppStoreConnect):
+    application_id = ResourceId("application-id")
+
+    asc_info = _LatestBuildInfo(
+        build_id="asc-build-id",
+        build_number="10",
+        app_store_version="1.0.0",
+    )
+    tf_info = _LatestBuildInfo(
+        build_id="tf-build-id",
+        build_number="99",
+        pre_release_version="release-1",
+    )
+
+    with mock.patch.object(
+        mock_app_store_connect,
+        "_get_app_store_latest_build_info",
+        return_value=asc_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_get_testflight_latest_build_info",
+        return_value=tf_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_log_latest_build_info",
+    ):
+        result = mock_app_store_connect.get_latest_build_number(application_id)
+
+    assert result == "10"
+
+
+def test_get_latest_build_number_handles_both_non_pep440_versions(mock_app_store_connect: AppStoreConnect):
+    application_id = ResourceId("application-id")
+
+    asc_info = _LatestBuildInfo(
+        build_id="asc-build-id",
+        build_number="12",
+        app_store_version="release-1",
+    )
+    tf_info = _LatestBuildInfo(
+        build_id="tf-build-id",
+        build_number="25",
+        pre_release_version="release-2",
+    )
+
+    with mock.patch.object(
+        mock_app_store_connect,
+        "_get_app_store_latest_build_info",
+        return_value=asc_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_get_testflight_latest_build_info",
+        return_value=tf_info,
+    ), mock.patch.object(
+        mock_app_store_connect,
+        "_log_latest_build_info",
+    ):
+        result = mock_app_store_connect.get_latest_build_number(application_id)
+
+    assert result == "25"

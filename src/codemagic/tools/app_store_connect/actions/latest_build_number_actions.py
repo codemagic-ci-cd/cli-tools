@@ -290,8 +290,8 @@ class GetLatestBuildNumberAction(AbstractGetLatestBuildNumberAction, ABC):
         all_versions: bool,
     ) -> _LatestBuildInfo:
         if not all_versions:
-            asv = versions.parse_version(app_store.version)
-            tfv = versions.parse_version(testflight.version)
+            asv = versions.sorting_key(app_store.version)
+            tfv = versions.sorting_key(testflight.version)
             if asv > tfv:
                 return app_store
             if tfv > asv:
