@@ -166,3 +166,48 @@ def test_sort_runtimes_with_device_specific_runtime():
     ]
     ordered = sorted(runtimes)
     assert [str(runtime) for runtime in ordered] == ["iOS 27.0", "iOS 27.2", "iOS 27.2"]
+
+
+@pytest.mark.parametrize(
+    "raw_runtime_name",
+    [
+        "iOS 14.2.1",
+        "tvOS 14",
+        "watchOS 7",
+        "visionOS 1.0",
+        "xrOS-1-0",
+        " iOS 14.2.1",
+        "com.apple.CoreSimulator.SimRuntime.iOS-14-0",
+        "com.apple.CoreSimulator.SimRuntime.tvOS-14-0-2",
+        "com.apple.CoreSimulator.SimRuntime.xrOS-1-0",
+        "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4",
+        "iPhone 15 iOS 14.2.1",
+    ],
+)
+def test_validate_valid_runtime(raw_runtime_name):
+    Runtime(raw_runtime_name).validate()
+
+
+@pytest.mark.parametrize(
+    "raw_runtime_name, expected_error",
+    [
+        ("iOS", "Invalid runtime 'iOS', missing runtime version"),
+        (
+            "com.apple.CoreSimulator.SimRuntime.iOS",
+            "Invalid runtime 'com.apple.CoreSimulator.SimRuntime.iOS', missing runtime version",
+        ),
+        ("iPhone 15 iOS", "Invalid runtime 'iPhone 15 iOS', missing runtime version"),
+        ("com.example.v2.iOS", "Invalid runtime 'com.example.v2.iOS', missing runtime version"),
+        ("14.2.1", "Invalid runtime '14.2.1', missing runtime name"),
+        (
+            "com.apple.CoreSimulator.SimRuntime.14-0",
+            "Invalid runtime 'com.apple.CoreSimulator.SimRuntime.14-0', missing runtime name",
+        ),
+        ("", "Invalid runtime ''"),
+        ("not-a-valid-runtime", "Invalid runtime 'not-a-valid-runtime'"),
+    ],
+)
+def test_validate_invalid_runtime(raw_runtime_name, expected_error):
+    with pytest.raises(ValueError) as exception_info:
+        Runtime(raw_runtime_name).validate()
+    assert str(exception_info.value) == expected_error
