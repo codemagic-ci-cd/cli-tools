@@ -1,4 +1,6 @@
+import json
 import os
+import pathlib
 from unittest import mock
 
 import pytest
@@ -12,6 +14,8 @@ from codemagic.apple.resources import ResourceId
 from codemagic.apple.resources import ResourceType
 from codemagic.apple.resources import SigningCertificate
 from tests.apple.app_store_connect.resource_manager_test_base import ResourceManagerTestsBase
+
+_RESOURCE_MOCKS_DIR = pathlib.Path(__file__).parent.parent.parent / "resources" / "mocks"
 
 
 @pytest.mark.parametrize("profile_type", [ProfileType.IOS_APP_STORE, ProfileType.IOS_APP_INHOUSE])
@@ -65,6 +69,81 @@ def test_create_profile_failure_without_devices(profile_type, device_type, app_s
         "ensure that at least one suitable testing device is registered on the Apple Developer Portal."
     )
     assert str(error_info.value) == expected_error_msg
+
+
+def _mock_paginate_by_url(url, **_kwargs):
+    if url.endswith("/relationships/certificates"):
+        return [{"type": "certificates", "id": "29NU422CRF"}]
+    if url.endswith("/certificates"):
+        return [json.loads((_RESOURCE_MOCKS_DIR / "certificate.json").read_text())]
+    if url.endswith("/relationships/devices"):
+        return [{"type": "devices", "id": "8UCFZA68RK"}]
+    if url.endswith("/devices"):
+        return [json.loads((_RESOURCE_MOCKS_DIR / "device.json").read_text())]
+    raise AssertionError(f"Unexpected URL: {url}")
+
+
+def test_list_certificates_with_profile_uses_related_link(profile_response, app_store_api_client):
+    profile = Profile(profile_response.json()["data"])
+    app_store_api_client.paginate = mock.Mock(side_effect=_mock_paginate_by_url)
+
+    certificates = app_store_api_client.profiles.list_certificates(profile)
+
+    app_store_api_client.paginate.assert_called_once_with(profile.relationships.certificates.links.related)
+    assert len(certificates) == 1
+    assert isinstance(certificates[0], SigningCertificate)
+
+
+def test_list_certificate_ids_with_profile_uses_self_link(profile_response, app_store_api_client):
+    profile = Profile(profile_response.json()["data"])
+    app_store_api_client.paginate = mock.Mock(side_effect=_mock_paginate_by_url)
+
+    certificate_ids = app_store_api_client.profiles.list_certificate_ids(profile)
+
+    app_store_api_client.paginate.assert_called_once_with(profile.relationships.certificates.links.self)
+    assert len(certificate_ids) == 1
+    assert isinstance(certificate_ids[0], LinkedResourceData)
+    assert certificate_ids[0].id == ResourceId("29NU422CRF")
+
+
+def test_list_devices_with_profile_uses_related_link(profile_response, app_store_api_client):
+    profile = Profile(profile_response.json()["data"])
+    app_store_api_client.paginate = mock.Mock(side_effect=_mock_paginate_by_url)
+
+    devices = app_store_api_client.profiles.list_devices(profile)
+
+    app_store_api_client.paginate.assert_called_once_with(profile.relationships.devices.links.related)
+    assert len(devices) == 1
+    assert isinstance(devices[0], Device)
+
+
+def test_list_device_ids_with_profile_uses_self_link(profile_response, app_store_api_client):
+    profile = Profile(profile_response.json()["data"])
+    app_store_api_client.paginate = mock.Mock(side_effect=_mock_paginate_by_url)
+
+    device_ids = app_store_api_client.profiles.list_device_ids(profile)
+
+    app_store_api_client.paginate.assert_called_once_with(profile.relationships.devices.links.self)
+    assert len(device_ids) == 1
+    assert isinstance(device_ids[0], LinkedResourceData)
+    assert device_ids[0].id == ResourceId("8UCFZA68RK")
+
+
+@pytest.mark.parametrize(
+    "method_name, expected_suffix",
+    [
+        ("list_certificates", "/profiles/253YPL8VY6/certificates"),
+        ("list_certificate_ids", "/profiles/253YPL8VY6/relationships/certificates"),
+        ("list_devices", "/profiles/253YPL8VY6/devices"),
+        ("list_device_ids", "/profiles/253YPL8VY6/relationships/devices"),
+    ],
+)
+def test_list_methods_with_resource_id(method_name, expected_suffix, app_store_api_client):
+    app_store_api_client.paginate = mock.Mock(side_effect=_mock_paginate_by_url)
+
+    getattr(app_store_api_client.profiles, method_name)(ResourceId("253YPL8VY6"))
+
+    app_store_api_client.paginate.assert_called_once_with(f"{app_store_api_client.API_URL}{expected_suffix}")
 
 
 @pytest.mark.skipif(not os.environ.get("RUN_LIVE_API_TESTS"), reason="Live App Store Connect API access")
