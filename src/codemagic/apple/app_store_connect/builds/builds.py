@@ -113,7 +113,8 @@ class Builds(ResourceManager[Build]):
         if isinstance(build, Build) and build.relationships is not None:
             url = build.relationships.app.links.related
         if url is None:
-            url = f"{self.client.API_URL}/builds/{build}/app"
+            build_id = self._get_resource_id(build)
+            url = f"{self.client.API_URL}/builds/{build_id}/app"
         response = self.client.session.get(url).json()
         return App(response["data"])
 
@@ -125,7 +126,8 @@ class Builds(ResourceManager[Build]):
         if isinstance(build, Build) and build.relationships is not None:
             url = build.relationships.appStoreVersion.links.related
         if url is None:
-            url = f"{self.client.API_URL}/builds/{build}/appStoreVersion"
+            build_id = self._get_resource_id(build)
+            url = f"{self.client.API_URL}/builds/{build_id}/appStoreVersion"
         response = self.client.session.get(url).json()
         if response["data"] is None:
             return None
@@ -139,7 +141,8 @@ class Builds(ResourceManager[Build]):
         if isinstance(build, Build) and build.relationships is not None:
             url = build.relationships.preReleaseVersion.links.related
         if url is None:
-            url = f"{self.client.API_URL}/builds/{build}/preReleaseVersion"
+            build_id = self._get_resource_id(build)
+            url = f"{self.client.API_URL}/builds/{build_id}/preReleaseVersion"
         response = self.client.session.get(url).json()
         if response["data"] is None:
             return None
@@ -153,7 +156,8 @@ class Builds(ResourceManager[Build]):
         if isinstance(build, Build) and build.relationships is not None:
             url = build.relationships.buildBetaDetail.links.related
         if url is None:
-            url = f"{self.client.API_URL}/builds/{build}/buildBetaDetail"
+            build_id = self._get_resource_id(build)
+            url = f"{self.client.API_URL}/builds/{build_id}/buildBetaDetail"
         response = self.client.session.get(url).json()
         return BuildBetaDetail(response["data"])
 

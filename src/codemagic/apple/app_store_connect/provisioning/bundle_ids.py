@@ -126,7 +126,8 @@ class BundleIds(ResourceManager[BundleId]):
         if isinstance(bundle_id, BundleId) and bundle_id.relationships is not None:
             url = bundle_id.relationships.profiles.links.self
         if url is None:
-            url = f"{self.client.API_URL}/bundleIds/{bundle_id}/relationships/profiles"
+            bundle_id_resource_id = self._get_resource_id(bundle_id)
+            url = f"{self.client.API_URL}/bundleIds/{bundle_id_resource_id}/relationships/profiles"
         return [LinkedResourceData(bundle_id_profile) for bundle_id_profile in self.client.paginate(url)]
 
     def list_profiles(
@@ -141,7 +142,8 @@ class BundleIds(ResourceManager[BundleId]):
         if isinstance(bundle_id, BundleId) and bundle_id.relationships is not None:
             url = bundle_id.relationships.profiles.links.related
         if url is None:
-            url = f"{self.client.API_URL}/bundleIds/{bundle_id}/profiles"
+            bundle_id_resource_id = self._get_resource_id(bundle_id)
+            url = f"{self.client.API_URL}/bundleIds/{bundle_id_resource_id}/profiles"
         profiles = [Profile(profile) for profile in self.client.paginate(url)]
         if resource_filter:
             return [profile for profile in profiles if resource_filter.matches(profile)]
@@ -159,7 +161,8 @@ class BundleIds(ResourceManager[BundleId]):
         if isinstance(bundle_id, BundleId) and bundle_id.relationships is not None:
             url = bundle_id.relationships.bundleIdCapabilities.links.self
         if url is None:
-            url = f"{self.client.API_URL}/bundleIds/{bundle_id}/relationships/bundleIdCapabilities"
+            bundle_id_resource_id = self._get_resource_id(bundle_id)
+            url = f"{self.client.API_URL}/bundleIds/{bundle_id_resource_id}/relationships/bundleIdCapabilities"
         return [LinkedResourceData(capability) for capability in self.client.paginate(url, page_size=None)]
 
     def list_capabilities(self, bundle_id: Union[BundleId, ResourceId]) -> List[BundleIdCapability]:
@@ -170,5 +173,6 @@ class BundleIds(ResourceManager[BundleId]):
         if isinstance(bundle_id, BundleId) and bundle_id.relationships is not None:
             url = bundle_id.relationships.bundleIdCapabilities.links.related
         if url is None:
-            url = f"{self.client.API_URL}/bundleIds/{bundle_id}/bundleIdCapabilities"
+            bundle_id_resource_id = self._get_resource_id(bundle_id)
+            url = f"{self.client.API_URL}/bundleIds/{bundle_id_resource_id}/bundleIdCapabilities"
         return [BundleIdCapability(capabilility) for capabilility in self.client.paginate(url, page_size=None)]
