@@ -150,7 +150,8 @@ class AppStoreVersions(ResourceManager[AppStoreVersion]):
         if isinstance(app_store_version, AppStoreVersion) and app_store_version.relationships is not None:
             url = app_store_version.relationships.appStoreVersionSubmission.links.related
         if url is None:
-            url = f"{self.client.API_URL}/appStoreVersions/{app_store_version}/appStoreVersionSubmission"
+            app_store_version_id = self._get_resource_id(app_store_version)
+            url = f"{self.client.API_URL}/appStoreVersions/{app_store_version_id}/appStoreVersionSubmission"
         response = self.client.session.get(url).json()
         return AppStoreVersionSubmission(response["data"])
 
@@ -165,7 +166,8 @@ class AppStoreVersions(ResourceManager[AppStoreVersion]):
         if isinstance(app_store_version, AppStoreVersion) and app_store_version.relationships is not None:
             url = app_store_version.relationships.appStoreVersionLocalizations.links.related
         if url is None:
-            url = f"{self.client.API_URL}/appStoreVersions/{app_store_version}/appStoreVersionLocalizations"
+            app_store_version_id = self._get_resource_id(app_store_version)
+            url = f"{self.client.API_URL}/appStoreVersions/{app_store_version_id}/appStoreVersionLocalizations"
         return [
             AppStoreVersionLocalization(app_store_version_localization)
             for app_store_version_localization in self.client.paginate(url, page_size=None)

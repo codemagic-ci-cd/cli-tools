@@ -81,7 +81,8 @@ class Apps(ResourceManager[App]):
         if isinstance(app, App) and app.relationships is not None:
             url = app.relationships.builds.links.related
         if url is None:
-            url = f"{self.client.API_URL}/apps/{app}/builds"
+            app_id = self._get_resource_id(app)
+            url = f"{self.client.API_URL}/apps/{app_id}/builds"
         return [Build(build) for build in self.client.paginate(url, page_size=None)]
 
     def list_pre_release_versions(self, app: Union[LinkedResourceData, ResourceId]) -> List[PreReleaseVersion]:
@@ -92,7 +93,8 @@ class Apps(ResourceManager[App]):
         if isinstance(app, App) and app.relationships is not None:
             url = app.relationships.preReleaseVersions.links.related
         if url is None:
-            url = f"{self.client.API_URL}/apps/{app}/preReleaseVersions"
+            app_id = self._get_resource_id(app)
+            url = f"{self.client.API_URL}/apps/{app_id}/preReleaseVersions"
         return [PreReleaseVersion(version) for version in self.client.paginate(url, page_size=None)]
 
     def list_app_store_versions_data(
@@ -156,7 +158,8 @@ class Apps(ResourceManager[App]):
         if isinstance(app, App) and app.relationships is not None:
             url = app.relationships.betaAppLocalizations.links.related
         if url is None:
-            url = f"{self.client.API_URL}/apps/{app}/betaAppLocalizations"
+            app_id = self._get_resource_id(app)
+            url = f"{self.client.API_URL}/apps/{app_id}/betaAppLocalizations"
         response = self.client.session.get(url).json()
         return [BetaAppLocalization(bal) for bal in response["data"]]
 
@@ -168,6 +171,7 @@ class Apps(ResourceManager[App]):
         if isinstance(app, App) and app.relationships is not None:
             url = app.relationships.betaAppReviewDetail.links.related
         if url is None:
-            url = f"{self.client.API_URL}/apps/{app}/betaAppReviewDetail"
+            app_id = self._get_resource_id(app)
+            url = f"{self.client.API_URL}/apps/{app_id}/betaAppReviewDetail"
         response = self.client.session.get(url).json()
         return BetaAppReviewDetail(response["data"])

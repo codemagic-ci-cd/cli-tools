@@ -129,7 +129,8 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.bundleId.links.related
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/bundleId"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/bundleId"
         response = self.client.session.get(url).json()
         return BundleId(response["data"])
 
@@ -141,7 +142,8 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.bundleId.links.self
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/relationships/bundleId"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/relationships/bundleId"
         response = self.client.session.get(url).json()
         return LinkedResourceData(response["data"])
 
@@ -153,7 +155,8 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.certificates.links.self
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/certificates"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/certificates"
         return [SigningCertificate(certificate) for certificate in self.client.paginate(url)]
 
     def list_certificate_ids(self, profile: Union[Profile, ResourceId]) -> List[LinkedResourceData]:
@@ -164,7 +167,8 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.certificates.links.related
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/relationships/certificates"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/relationships/certificates"
         return [LinkedResourceData(certificate) for certificate in self.client.paginate(url)]
 
     def list_devices(self, profile: Union[Profile, ResourceId]) -> List[Device]:
@@ -175,7 +179,8 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.devices.links.self
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/devices"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/devices"
         return [Device(device) for device in self.client.paginate(url)]
 
     def list_device_ids(self, profile: Union[Profile, ResourceId]) -> List[LinkedResourceData]:
@@ -186,5 +191,6 @@ class Profiles(ResourceManager[Profile]):
         if isinstance(profile, Profile) and profile.relationships is not None:
             url = profile.relationships.devices.links.related
         if url is None:
-            url = f"{self.client.API_URL}/profiles/{profile}/relationships/devices"
+            profile_id = self._get_resource_id(profile)
+            url = f"{self.client.API_URL}/profiles/{profile_id}/relationships/devices"
         return [LinkedResourceData(device) for device in self.client.paginate(url)]
