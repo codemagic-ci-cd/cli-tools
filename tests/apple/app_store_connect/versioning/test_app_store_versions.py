@@ -1,4 +1,10 @@
+import json
 import os
+import pathlib
+from datetime import datetime
+from datetime import timedelta
+from datetime import timezone
+from unittest import mock
 
 import pytest
 
@@ -9,6 +15,71 @@ from codemagic.apple.resources import Build
 from codemagic.apple.resources import Platform
 from codemagic.apple.resources import ResourceId
 from tests.apple.app_store_connect.resource_manager_test_base import ResourceManagerTestsBase
+
+_RESOURCE_MOCKS_DIR = pathlib.Path(__file__).parent.parent.parent / "resources" / "mocks"
+
+
+def _mock_app_store_version_response():
+    mock_data = json.loads((_RESOURCE_MOCKS_DIR / "app_store_version.json").read_text())
+    response = mock.Mock()
+    response.json.return_value = {"data": mock_data}
+    return response
+
+
+@pytest.mark.parametrize(
+    ("earliest_release_date", "expected_timestamp"),
+    [
+        (datetime(2100, 11, 10, 14, 0, 0, tzinfo=timezone.utc), "2100-11-10T14:00:00+00:00"),
+        (
+            datetime(2100, 11, 10, 14, 0, 0, tzinfo=timezone(timedelta(hours=2))),
+            "2100-11-10T14:00:00+02:00",
+        ),
+    ],
+)
+def test_create_earliest_release_date_without_fractional_seconds(
+    app_store_api_client,
+    earliest_release_date,
+    expected_timestamp,
+):
+    app_store_api_client.session.post = mock.Mock(return_value=_mock_app_store_version_response())
+
+    app_store_api_client.app_store_versions.create(
+        Platform.IOS,
+        "2.0.149",
+        ResourceId("1481211155"),
+        earliest_release_date=earliest_release_date,
+    )
+
+    app_store_api_client.session.post.assert_called_once()
+    payload = app_store_api_client.session.post.call_args.kwargs["json"]
+    assert payload["data"]["attributes"]["earliestReleaseDate"] == expected_timestamp
+
+
+def test_create_without_earliest_release_date(app_store_api_client):
+    app_store_api_client.session.post = mock.Mock(return_value=_mock_app_store_version_response())
+
+    app_store_api_client.app_store_versions.create(
+        Platform.IOS,
+        "2.0.149",
+        ResourceId("1481211155"),
+    )
+
+    app_store_api_client.session.post.assert_called_once()
+    payload = app_store_api_client.session.post.call_args.kwargs["json"]
+    assert "earliestReleaseDate" not in payload["data"]["attributes"]
+
+
+def test_modify_earliest_release_date_without_fractional_seconds(app_store_api_client):
+    app_store_api_client.session.patch = mock.Mock(return_value=_mock_app_store_version_response())
+
+    app_store_api_client.app_store_versions.modify(
+        ResourceId("409ebefb-ebd1-4f1a-903d-6ba16e013ebf"),
+        earliest_release_date=datetime(2100, 11, 10, 14, 0, 0, tzinfo=timezone.utc),
+    )
+
+    app_store_api_client.session.patch.assert_called_once()
+    payload = app_store_api_client.session.patch.call_args.kwargs["json"]
+    assert payload["data"]["attributes"]["earliestReleaseDate"] == "2100-11-10T14:00:00+00:00"
 
 
 @pytest.mark.skipif(not os.environ.get("RUN_LIVE_API_TESTS"), reason="Live App Store Connect API access")
